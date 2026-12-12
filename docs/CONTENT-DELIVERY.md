@@ -1,6 +1,6 @@
-# P-on: 音源ZIPをアプリアップデートと一緒に配布する
+# PMP1: 音源ZIPをアプリアップデートと一緒に配布する
 
-アプリのインストーラーをFANBOXの支援者へ案内する。アプリ内のFANBOX認証・Discord認証・会員確認サーバーは使用しない。バージョンは現在 **β2.0.0**（内部表記 `2.0.0-beta.0`）。
+アプリのインストーラーをFANBOXの支援者へ案内する。アプリ内のFANBOX認証・Discord認証・会員確認サーバーは使用しない。Windows/Mac版は `package.json` の版（2系の安定版）、スマホ版は `src/shared/version.js` の版（現在 **β2.0.0**、内部表記 `2.0.0-beta.0`）で出す。
 
 ## 配布の流れ
 
@@ -74,12 +74,12 @@ ZIP自体をReleasesへ添付するのは保管用途として任意。自動更
 ## GitHubへのアップロード
 
 1. 新曲を含む全曲ZIPを準備する。
-2. アプリのバージョンを上げる（次のβなら `2.0.0-beta.1` など）。画面表示用の `src/shared/version.js` とネイティブのビルド番号も揃える。
+2. アプリのバージョンを上げる。Windows/Macは `package.json` の `version`（例: `2.0.8`）、スマホ版は `src/shared/version.js` とネイティブのビルド番号を揃える。
 3. 対象OSでビルド・署名し、動作確認する。
-4. 同じタグのGitHub Pre-releaseへWindows EXEと生成された更新YAML・blockmapをまとめてアップロードする。Macも配布する場合はDMG・ZIPとMac用更新情報を含める。
-5. FANBOXでインストーラーを案内する。既にβ版を入れた利用者は従来の更新通知から更新する。
+4. 同じタグのGitHub Release（Pre-releaseにはしない）へWindows EXEと生成された `latest.yml`・blockmapをまとめてアップロードする。Macも配布する場合はDMG・ZIPと `latest-mac.yml` を含める。手順の詳細は [DEVELOPMENT.md](DEVELOPMENT.md) の「更新を配る」。
+5. FANBOXでインストーラーを案内する。既に入れている利用者は従来の更新通知から更新する。
 
-βでは通常 `beta.yml` / `beta-mac.yml`、正式版では `latest.yml` / `latest-mac.yml` が生成される。手で書き換えず、ビルドで出た更新メタデータを使う。既存安定版からβへの初回移行は手動インストールを想定。Macの自動更新は署名済みアプリとZIPが必要。
+`electron-builder.yml` の `releaseType: release` により、Pre-releaseと下書きは更新として配られない。更新メタデータは手で書き換えず、ビルドで出たものを使う。Macの自動更新は署名済みアプリとZIPが必要。
 
 現状の更新先は `electron-builder.yml` の `Purukichi/P-on`。既存のGitHub Actionsは開発用0曲ビルドなので、実配布に利用する場合は各ビルドジョブに納入ZIPの取得と `content:prepare` を追加する。公開リポジトリに音源そのものをコミットする必要はない。
 

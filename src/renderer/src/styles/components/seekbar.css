@@ -8,26 +8,26 @@
 
 .seekbar__input {
   --fill: 0;
-  --seek-height: 2px;
 
-  /* 2 px の溝の上を、鳴った分だけ墨で塗る（オレンジは「オン」の印にだけ使う） */
+  /*
+   * EBNE1 の行と同じ: 墨 30 % の 1 px の線の上に、鳴った分だけ 2 px の墨の棒を重ねる。
+   * 高さ 12 px は掴みしろで、線と棒はその中央に描く
+   */
   appearance: none;
   width: 100%;
-  height: var(--seek-height);
+  height: 12px;
   margin: 0;
   border-radius: 0;
-  background: linear-gradient(
-    to right,
-    var(--color-text) calc(var(--fill) * 100%),
-    var(--color-track) calc(var(--fill) * 100%)
-  );
+  background:
+    linear-gradient(var(--color-text), var(--color-text)) left center / calc(var(--fill) * 100%) 2px no-repeat,
+    linear-gradient(var(--color-track), var(--color-track)) left center / 100% 1px no-repeat;
   cursor: pointer;
 }
 
-/* 再生位置の印は 4 × 12 px の細い柱 */
+/* 再生位置の印は 2 × 12 px の細い柱 */
 .seekbar__input::-webkit-slider-thumb {
   appearance: none;
-  width: 4px;
+  width: 2px;
   height: 12px;
   border: none;
   border-radius: 0;
@@ -48,7 +48,6 @@
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-weight: 300;
   font-size: var(--font-size-m);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-faint);

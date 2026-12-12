@@ -7,11 +7,9 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-5) var(--page-gutter) var(--page-gutter);
-  /* 面は body（アクリル + 半透明）に任せる。上の区切りは細い線 1 本 */
+  padding: var(--space-6) var(--page-gutter) var(--page-gutter);
+  /* 面は body（アクリル + 半透明）に任せる。上の区画とは線を引かず、余白で分ける */
   background: transparent;
-  /* 線は box-shadow で引く（border だと中身が 1 px ずれる） */
-  box-shadow: inset 0 1px 0 var(--hairline);
   /* カードが増えてもウィンドウ幅を押し広げない */
   min-width: 0;
   overflow: hidden;
@@ -101,14 +99,14 @@
   height: 14px;
 }
 
-/* 切り替えは溝の中を駒が動くピル。選ばれている駒だけ明るくし、細い枠を付ける */
+/* 切り替えは平らな四角を隙間なく並べたもの。選ばれている駒だけ墨を反転させる（EBNE1 の MULTI | BUS と同じ） */
 .viewswitch {
   display: flex;
-  gap: 2px;
-  padding: 2px;
+  gap: 0;
+  padding: 0;
   border: none;
-  border-radius: var(--radius-pill);
-  background: var(--color-sunken);
+  border-radius: 0;
+  background: var(--frost);
 }
 
 .viewswitch__button {
@@ -119,7 +117,7 @@
   height: 20px;
   padding: 0;
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   background: transparent;
   color: var(--color-text-muted);
   cursor: pointer;
@@ -137,10 +135,14 @@
   color: var(--color-text-faint);
 }
 
-.viewswitch__button[data-active='true'] {
-  background: var(--frost-hi);
-  box-shadow: var(--outline);
+.viewswitch__button[data-active='false']:hover {
+  background: var(--frost);
   color: var(--color-text);
+}
+
+.viewswitch__button[data-active='true'] {
+  background: var(--color-ink);
+  color: var(--color-ink-contrast);
 }
 
 /* ---- カードを並べる面 ---- */
@@ -190,7 +192,7 @@
 }
 
 .shelf__body::-webkit-scrollbar-thumb {
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   background: var(--color-border-strong);
 }
 
@@ -258,9 +260,10 @@
 .marquee-select {
   position: absolute;
   z-index: 5;
-  border: 1px solid var(--color-accent);
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--color-accent) 18%, transparent);
+  /* アクセントの半透明は作らないので、墨の細い線と墨 5 % の面で示す */
+  border: 1px solid var(--color-ink);
+  border-radius: 0;
+  background: var(--frost);
   pointer-events: none;
 }
 
@@ -285,21 +288,16 @@
   place-items: center;
   width: 100%;
   aspect-ratio: 1;
-  /* 角は立て、輪郭は細い線 1 本 */
+  /* 角は立て、枠は描かない（ジャケットが無いときは墨 5 % の面だけ） */
   border-radius: 0;
   background: var(--frost);
   overflow: hidden;
-  /* 細い線で囲む。offset ぶんは .shelf__list の padding が受け止める */
-  outline: 1.5px solid transparent;
+  /* 再生中・選択中の印。offset ぶんは .shelf__list の padding が受け止める */
+  outline: 2px solid transparent;
   outline-offset: 3px;
-  box-shadow: var(--outline);
   transition:
     outline-color var(--transition-fast),
     transform var(--transition-fast);
-}
-
-.card:hover .card__art {
-  transform: translateY(-2px);
 }
 
 .card[data-active='true'] .card__art {
@@ -313,8 +311,7 @@
 
 .card[data-dropping='true'] .card__art {
   outline-color: var(--color-accent);
-  outline-width: 2px;
-  transform: translateY(-4px) scale(1.03);
+  transform: scale(1.03);
 }
 
 .card[data-dragging='true'] {
@@ -359,8 +356,8 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
+  border: none;
+  border-radius: 0;
   background: var(--panel-bg);
   color: transparent;
   cursor: pointer;
@@ -379,7 +376,6 @@
 
 .card[data-selected='true'] .card__check {
   background: var(--color-ink);
-  border-color: var(--color-ink);
   color: var(--color-ink-contrast);
 }
 
@@ -400,10 +396,8 @@
 .card__sub {
   max-width: 100%;
   font-family: var(--font-mono);
-  font-weight: 300;
   font-size: var(--font-size-s);
-  letter-spacing: 0.06em;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -421,7 +415,7 @@
   align-items: center;
   gap: 0 var(--space-3);
   padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-md);
+  border-radius: 0;
   transition: background var(--transition-fast);
 }
 
@@ -446,7 +440,7 @@
   bottom: 2px;
   width: 18px;
   height: 18px;
-  border-radius: 4px;
+  border-radius: 0;
 }
 
 .shelf[data-view='list'] .card__badge svg {
@@ -496,7 +490,6 @@
   grid-row: 1 / 3;
   font-family: var(--font-mono);
   font-size: var(--font-size-xs);
-  letter-spacing: 0.04em;
   color: var(--color-text-muted);
   white-space: nowrap;
 }
@@ -519,10 +512,9 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--panel-border);
-  border-radius: var(--radius-pill);
+  border: none;
+  border-radius: 0;
   background: var(--panel-bg);
-  box-shadow: var(--panel-shadow);
 }
 
 .selectionbar[hidden] {

@@ -8,10 +8,10 @@
   max-width: 320px;
   padding: 6px var(--space-3) 7px;
   border: none;
-  border-radius: var(--radius-md);
-  /* 黒（96%）の地に明るい文字。昼夜どちらでも同じ */
-  background: rgb(17 18 16 / 96%);
-  color: #f4f4f1;
+  border-radius: 0;
+  /* EBNE1 と同じ: ライトは墨の地に地の色の文字、ナイトは地を墨へ 12 % 寄せた面に墨の文字 */
+  background: var(--tip-bg);
+  color: var(--tip-text);
   font-size: var(--font-size-m);
   line-height: 1.6;
   /* 「現在: …」のような 2 行の説明もそのまま出す */

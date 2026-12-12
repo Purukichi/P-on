@@ -1,6 +1,6 @@
-# P-on β2.0.0 — Mac・iOS・Androidと音源同梱配信の準備
+# PMP1 — Mac・iOS・Androidと音源同梱配信の準備
 
-調査日: 2026-09-23。表示は **β2.0.0**、Androidの versionName は `2.0.0-beta.0`、iOSの数値バージョンは `2.0.0`（TestFlightでβ配布）。いずれも `src/shared/version.js` で持つ。Windows版はβにせず、`package.json` の `1.3.0` 系の安定版として出す。
+調査日: 2026-09-23（2026-12-13 に現状へ合わせて更新）。スマホ版の表示は **β2.0.0**、Androidの versionName は `2.0.0-beta.0`、iOSの数値バージョンは `2.0.0`（TestFlightでβ配布）。いずれも `src/shared/version.js` で持つ。Windows版はβにせず、`package.json` の版（2.0.0 以降は 2 系）の安定版として出している。
 
 ## 今回の範囲と現状
 
@@ -8,10 +8,10 @@
 
 | 対象 | 用意したもの | まだ完了していないこと |
 | --- | --- | --- |
-| Windows | 既存UIを維持したβバージョン・β更新設定 | 新しい署名済みインストーラーの配布 |
+| Windows | 安定版として公開中（2.0.7、署名済みインストーラー・自動更新） | 同梱音源を入れた版の配布 |
 | Mac | Intel/Apple Silicon用DMG・ZIP設定、vibrancy、ウィンドウボタンの位置調整 | Mac実機ビルド・操作確認、Developer ID署名・公証 |
-| Android | Capacitorネイティブプロジェクト、既存画面、ローカル音源保存、P-onアイコン | SDKでのAPK/AAB生成、実機試験、署名・ストア公開 |
-| iOS | Capacitor/Xcodeプロジェクト、既存画面、ローカル音源保存、P-onアイコン | Xcodeでの実機ビルド、署名、TestFlight/App Store審査 |
+| Android | Capacitorネイティブプロジェクト、既存画面、ローカル音源保存、アプリ名 PMP1 | SDKでのAPK/AAB生成、実機試験、署名・ストア公開、アイコンを P のマークに更新（いまは旧 P-on の絵） |
+| iOS | Capacitor/Xcodeプロジェクト、既存画面、ローカル音源保存、アプリ名 PMP1 | Xcodeでの実機ビルド、署名、TestFlight/App Store審査、アイコンを P のマークに更新（いまは旧 P-on の絵） |
 | 音源同梱配信 | ZIP検証・ビルド同梱・起動時の新曲取り込み・配布済み管理 | 実音源納入、署名済みインストーラーでの更新試験、実際の配布 |
 
 **現時点は開発用の準備版。インストール可能なモバイル配布版ではない。** 実音源はまだ0曲で、外部への公開は行っていない。以前のFANBOX/Discord認証案は撤回し、その専用コードも削除した。
@@ -77,7 +77,7 @@ XcodeでSigning Teamと利用可能なBundle Identifierを設定し、実機で�
 
 ### β更新の扱い
 
-Windows版はβにせず 1.3.0 の安定版として出すことにしたため、`electron-builder.yml` の `releaseType` は `release` に戻した（Windows版の自動更新は従来どおり安定版だけを見る）。スマホ版のβはストア側（TestFlight など）で配る。アプリ本体の更新と楽曲カタログの更新を別に扱う。
+Windows版はβにせず安定版（1.3.0 以降、2.0.0 からは 2 系）として出しているため、`electron-builder.yml` の `releaseType` は `release` のまま（Windows版の自動更新は安定版だけを見る）。スマホ版のβはストア側（TestFlight など）で配る。アプリ本体の更新と楽曲カタログの更新を別に扱う。
 
 ## この環境で確認したこと
 

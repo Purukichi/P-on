@@ -56,19 +56,19 @@
   color: var(--color-text-muted);
 }
 
+/* 入力欄は枠を引かず、墨 5 % の平らな面 */
 .field__input {
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
+  border: none;
+  border-radius: 0;
+  background: var(--frost);
   color: var(--color-text);
   font-size: var(--font-size-md);
   padding: var(--space-2) var(--space-3);
 }
 
 .field__input:focus {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 0;
-  border-color: transparent;
+  outline: 1px solid var(--color-ink);
+  outline-offset: -1px;
 }
 
 .field__input::placeholder {
@@ -100,9 +100,9 @@
   aspect-ratio: 1;
   display: grid;
   place-items: center;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
+  border: none;
+  border-radius: 0;
+  background: var(--frost);
   overflow: hidden;
   outline: 2px solid transparent;
   outline-offset: 3px;

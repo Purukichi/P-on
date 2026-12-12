@@ -18,9 +18,10 @@
     border-color var(--transition-fast);
 }
 
+/* アクセントは文字に使わないので、墨の下線だけで示す */
 .artistlink:hover,
 .artistlink:focus-visible {
-  color: var(--color-accent);
+  color: var(--color-text);
   border-bottom-color: currentColor;
 }
 

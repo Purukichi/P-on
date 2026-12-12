@@ -1,6 +1,7 @@
 /*
  * ラウドネスノーマライズの切り替え。音量バーのすぐ右に置く。
- * 7 px の四角と「NORMALIZE」の文字。オンの間だけ四角をオレンジで塗る（オフは枠だけ）。
+ * 7 px の四角と「NORMALIZE」の文字。オンの間だけ四角をオレンジで塗る（オフは墨 30 % の面）。
+ * 四角のオレンジは「効いている」印で、EBNE1 が削った量をアクセントで塗るのと同じ扱い。
  */
 .loudness {
   appearance: none;
@@ -11,7 +12,7 @@
   height: 26px;
   padding: 0 var(--space-1);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: 0;
   background: transparent;
   color: var(--color-text-muted);
   font-family: var(--font-mono);
@@ -33,13 +34,12 @@
   width: 7px;
   height: 7px;
   flex: none;
-  box-shadow: inset 0 0 0 1px var(--color-text-faint);
+  background: var(--color-track);
   transition: background var(--transition-fast);
 }
 
 .loudness:not([data-mode='off']) .loudness__box {
   background: var(--color-accent);
-  box-shadow: none;
 }
 
 /* 測っている間は四角を薄く明滅させる */

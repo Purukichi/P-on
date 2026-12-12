@@ -1,6 +1,6 @@
 {
   "appId": "com.hamon.player",
-  "appName": "P-on",
+  "appName": "PMP1",
   "webDir": "dist/mobile",
   "backgroundColor": "#ffffff",
   "ios": { "contentInset": "never" },

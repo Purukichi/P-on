@@ -32,11 +32,11 @@
 .volume--inline .volume__value {
   pointer-events: auto;
   cursor: text;
-  border-radius: var(--radius-sm);
+  border-radius: 0;
 }
 
 .volume--inline .volume__value:hover {
-  background: var(--color-sunken);
+  background: var(--frost);
 }
 
 /* ダブルクリックで数字と入れ替わる入力欄。見た目は数字のまま揃える */
@@ -45,7 +45,7 @@
   width: 3ch;
   padding: 0;
   border: none;
-  border-bottom: 1px solid var(--color-accent);
+  border-bottom: 1px solid var(--color-ink);
   background: transparent;
   color: var(--color-text);
   font: inherit;
@@ -80,7 +80,6 @@
   width: 3ch;
   text-align: right;
   font-family: var(--font-mono);
-  font-weight: 300;
   font-size: var(--font-size-s);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-muted);
@@ -90,24 +89,22 @@
 .volume__input {
   --fill: 0.8;
 
-  /* シークバーと同じ: 2 px の溝に、値までを墨で塗る。つまみは 4 × 6 px（シークバーの半分の高さ） */
+  /* シークバーと同じ: 墨 30 % の 1 px の線に、値までを 2 px の墨の棒で重ねる。つまみは 2 × 8 px */
   appearance: none;
   width: 100%;
-  height: 2px;
+  height: 8px;
   margin: 0;
   border-radius: 0;
-  background: linear-gradient(
-    to right,
-    var(--color-text) calc(var(--fill) * 100%),
-    var(--color-track) calc(var(--fill) * 100%)
-  );
+  background:
+    linear-gradient(var(--color-text), var(--color-text)) left center / calc(var(--fill) * 100%) 2px no-repeat,
+    linear-gradient(var(--color-track), var(--color-track)) left center / 100% 1px no-repeat;
   cursor: pointer;
 }
 
 .volume__input::-webkit-slider-thumb {
   appearance: none;
-  width: 4px;
-  height: 6px;
+  width: 2px;
+  height: 8px;
   border: none;
   border-radius: 0;
   background: var(--color-text);

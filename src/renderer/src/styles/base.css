@@ -30,8 +30,9 @@ textarea {
   font-family: inherit;
 }
 
+/* キーボードでたどっている所は墨の 2 px の線（アクセントは塗りの印にだけ使う） */
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-ink);
   outline-offset: 2px;
 }
 
@@ -146,11 +147,4 @@ body::before {
   .app[data-list='visible'] .stage {
     grid-template-columns: minmax(200px, 260px) var(--np-column) minmax(240px, 1fr);
   }
-}
-
-/* NOW PLAYING の区画名は、ジャケットの列の左上に置く */
-.stage__label {
-  position: absolute;
-  top: var(--space-4);
-  left: var(--page-gutter);
 }

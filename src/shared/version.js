@@ -1,6 +1,6 @@
 /*
  * スマホ版（Android / iOS）のバージョン。
- * Windows 版は package.json の version（1.3 系の安定版）をそのまま使い、ここは見ない。
+ * Windows / Mac 版は package.json の version（2 系の安定版）をそのまま使い、ここは見ない。
  * ストアには数字だけの版が要るので、表示用・Android 用・iOS 用を分けて持つ。
  */
 export const DISPLAY_VERSION = 'β2.0.0'

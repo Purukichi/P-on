@@ -65,9 +65,8 @@
   align-self: flex-start;
   max-width: 100%;
   font-family: var(--font-mono);
-  font-weight: 300;
   font-size: var(--font-size-s);
-  letter-spacing: 0.06em;
+  letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--color-text-faint);
   overflow: hidden;

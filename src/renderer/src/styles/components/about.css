@@ -1,18 +1,7 @@
 /*
- * 左上のロゴ（Figtree Bold の「PMP1」）と、押したときに出るバージョン情報・設定のパネル。
+ * 左上のロゴ（作者の P のマーク。EBNE1 と同じ形をアクセントで塗る）と、
+ * 押したときに出るバージョン情報・設定のパネル。
  */
-
-.logo__on {
-  fill: var(--color-text);
-}
-
-.logo__accent {
-  fill: var(--color-accent);
-}
-
-.logo__off {
-  fill: var(--color-track);
-}
 
 .brandmark {
   appearance: none;
@@ -23,7 +12,7 @@
   padding: 0 var(--space-1);
   margin-left: calc(var(--space-1) * -1);
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: 0;
   background: transparent;
   cursor: pointer;
   transition:
@@ -32,7 +21,7 @@
 }
 
 .brandmark:hover {
-  background: var(--color-sunken);
+  background: var(--frost);
 }
 
 .brandmark:active {
@@ -40,25 +29,17 @@
 }
 
 /*
- * ロゴは Figtree Bold の文字「PMP1」。最後の「1」だけオレンジ。
- * 大きさは大文字の高さで決める（Figtree の大文字は 0.700 em。14 px の高さなら 20 px）
+ * P のマーク（viewBox 1052 × 1145）。アクセントで塗る、アクセントのもう 1 つの使い道。
+ * EBNE1 と同じく、高さは上部バーのボタン（21 px）にそろえる。
  */
-.logotype {
+.mark {
   display: block;
-  font-family: 'Figtree', sans-serif;
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: 1;
-  color: var(--color-text);
-  white-space: nowrap;
-}
-
-.logotype__accent {
-  color: var(--color-accent);
+  fill: var(--color-accent);
+  aspect-ratio: 1052 / 1145;
 }
 
 .brandmark__icon {
-  font-size: 20px;
+  height: 21px;
 }
 
 /* ---- バージョン情報のパネル ---- */
@@ -68,10 +49,9 @@
   z-index: 40;
   width: 260px;
   padding: var(--space-4);
-  border: 1px solid var(--panel-border);
+  border: none;
   border-radius: 0;
   background: var(--panel-bg);
-  box-shadow: var(--panel-shadow);
 }
 
 .about[hidden] {
@@ -85,16 +65,16 @@
 }
 
 .about__mark {
-  font-size: 40px;
+  height: 40px;
 }
 
-/* 名前はロゴで読めるので、読み上げ用に残すだけ */
+/* マークだけでは名前が読めないので、製品名を EBNE1 のフッターと同じ大文字の小さな字で添える */
 .about__name {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-s);
+  letter-spacing: var(--label-tracking);
+  color: var(--color-text);
 }
 
 .about__version {
@@ -113,9 +93,9 @@
   color: var(--color-text-muted);
 }
 
-/* 更新が見つかったときだけ目立たせる */
+/* 更新が見つかったときだけ目立たせる（アクセントは文字に使わないので墨にする） */
 .about__status[data-tone='ready'] {
-  color: var(--color-accent);
+  color: var(--color-text);
 }
 
 .about__status[data-tone='error'] {
@@ -152,7 +132,6 @@
   width: auto;
   padding: 0 var(--space-3);
   font-family: var(--font-sans);
-  font-weight: 300;
   font-size: var(--font-size-s);
   line-height: 1;
 }

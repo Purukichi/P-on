@@ -18,8 +18,8 @@
       <header class="topbar">
         <!--
           ロゴ。押すとバージョンと更新の確認が出る。
-          Figtree Bold の文字「PMP1」で、最後の「1」だけオレンジ。バージョン情報のパネルでも同じものを使う。
-          （アプリアイコン build/make-icon.cjs は今もドットの字形）
+          EBNE1 と同じく、作者の P のマーク（EBNE1/resources/icon.svg、2026-12-05 にトレースした滑らかな形）を
+          アクセントで塗ったもの。バージョン情報のパネルでも同じものを使う。
         -->
         <button
           class="brandmark"
@@ -29,7 +29,12 @@
           aria-label="About PMP1"
           aria-expanded="false"
         >
-          <span class="logotype brandmark__icon" aria-hidden="true">PMP<span class="logotype__accent">1</span></span>
+          <svg class="mark brandmark__icon" viewBox="0 0 1052 1145" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              d="M0 526A526 526 0 1 1 263 981.53Q140 1019 52.92 1135.92A31 31 0 0 1 0 1114ZM247.5 610A361 361 0 1 0 969.5 610A361 361 0 1 0 247.5 610Z"
+            />
+          </svg>
         </button>
 
         <!--
@@ -463,10 +468,15 @@
         </div>
       </footer>
 
-      <!-- ブランドマークを押すと出る。バージョンと更新の確認だけ -->
+      <!-- ロゴを押すと出る。バージョンと更新の確認だけ -->
       <div class="about" data-el="about" role="dialog" aria-label="About" hidden>
         <div class="about__head">
-<span class="logotype about__mark" aria-hidden="true">PMP<span class="logotype__accent">1</span></span>
+          <svg class="mark about__mark" viewBox="0 0 1052 1145" aria-hidden="true">
+            <path
+              fill-rule="evenodd"
+              d="M0 526A526 526 0 1 1 263 981.53Q140 1019 52.92 1135.92A31 31 0 0 1 0 1114ZM247.5 610A361 361 0 1 0 969.5 610A361 361 0 1 0 247.5 610Z"
+            />
+          </svg>
           <div>
             <p class="about__name">PMP1</p>
             <p class="about__version">Version <span data-el="about-version">—</span></p>

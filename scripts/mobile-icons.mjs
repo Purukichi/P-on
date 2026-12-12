@@ -16,7 +16,7 @@ for (const [density, size] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xx
     .extend({ top: Math.round(size * .625), bottom: Math.round(size * .625), left: Math.round(size * .625), right: Math.round(size * .625), background: '#ffffff' }).png().toBuffer()
   await writeFile(`${dir}/ic_launcher_foreground.png`, foreground)
 }
-console.log('P-on artwork exported for iOS and Android')
+console.log('PMP1 artwork exported for iOS and Android')
 
 // Replace the generated Capacitor splash artwork with the existing brand artwork.
 const mark = await sharp(source).resize(320, 320, { fit: 'cover' }).png().toBuffer()

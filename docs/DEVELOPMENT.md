@@ -1,6 +1,11 @@
 # 開発メモ
 
-P-on の中身をいじる人向けの覚え書き。使い方は [README](../README.md) を参照。
+PMP1（旧 P-on / HAMON）の中身をいじる人向けの覚え書き。使い方は [README](../README.md) を参照。
+Mac・iOS・Android の準備状況は [BETA-2.0.0.md](BETA-2.0.0.md)、同梱音源の扱いは [CONTENT-DELIVERY.md](CONTENT-DELIVERY.md) にある。
+
+内部の識別子には旧名が残っている（appId `com.hamon.player`、`window.hamon`、`hamon-media://`、
+localStorage の `hamon.*`、保存先の `P-on` フォルダなど）。既存の利用者のデータと更新経路を
+引き継ぐためなので、表示名に合わせて書き換えないこと。
 
 Electron + electron-vite。フレームワークなしの素の HTML / CSS / JavaScript 構成。
 
@@ -31,8 +36,8 @@ npm run build:win
 
 | 出力 | 用途 |
 | --- | --- |
-| `P-on-<version>-x64.exe` | インストーラ。実行するとインストール先を選べて、デスクトップにショートカットができる。自動更新が効くのはこれだけ |
-| `win-unpacked/P-on.exe` | 展開済みフォルダ。起動が一番速い。ショートカットを自分で作って使う |
+| `PMP1-<version>-x64.exe` | インストーラ。進捗だけの 1 枚で現在のユーザーに入り、デスクトップとスタートメニューにショートカットができる。自動更新が効くのはこれだけ |
+| `win-unpacked/PMP1.exe` | 展開済みフォルダ。起動が一番速い。ショートカットを自分で作って使う |
 | `latest.yml` | 自動更新の目録。Releases に exe と一緒に上げる（これが無いと更新を検出できない） |
 
 設定は [electron-builder.yml](../electron-builder.yml)。アイコンは `build/icon.ico` を使う。
@@ -44,7 +49,7 @@ npm run build:win
 プロパティの「デジタル署名」タブか、PowerShell で見られる。
 
 ```bash
-Get-AuthenticodeSignature "release\P-on-1.2.30-x64.exe" | Format-List
+Get-AuthenticodeSignature "release\PMP1-2.0.7-x64.exe" | Format-List
 ```
 
 鍵は pfx としてリポジトリに置かず、Windows の証明書ストア
@@ -121,9 +126,9 @@ $env:GH_TOKEN = "<personal access token>"; npm run release
 
    | ファイル | 要否 |
    | --- | --- |
-   | `P-on-<version>-x64.exe` | 必須。インストーラ本体 |
+   | `PMP1-<version>-x64.exe` | 必須。インストーラ本体 |
    | `latest.yml` | 必須。版番号とハッシュの目録。これを見て更新を検出する |
-   | `P-on-<version>-x64.exe.blockmap` | 任意。差分ダウンロード用。無くても更新は通る（毎回まるごと落とす） |
+   | `PMP1-<version>-x64.exe.blockmap` | 任意。差分ダウンロード用。無くても更新は通る（毎回まるごと落とす） |
 
    exe は**名前も中身も変えない**こと。`latest.yml` に書いてあるファイル名と
    sha512 が照合されるので、リネームしたり作り直したりすると弾かれる。
@@ -132,16 +137,16 @@ $env:GH_TOKEN = "<personal access token>"; npm run release
 
    | 項目 | 入れるもの |
    | --- | --- |
-   | Tag | `v<version>`（例: `v1.2.5`）。新規作成でよい |
+   | Tag | `<version>`（例: `2.0.7`）。新規作成でよい |
    | Target | `main` |
-   | Title | 任意（`v1.2.5` など） |
+   | Title | 任意（`2.0.7` など） |
    | 添付 | 上の 3 ファイルをドラッグ&ドロップ |
 
 4. **Set as a pre-release のチェックは外す**。`electron-builder.yml` の
    `releaseType: release` により、下書きと先行公開は更新として配られない。
    アップロードが終わってから *Publish release* を押す
 
-5. 確認は、1 つ前の版をインストールしたまま起動し、ブランドマーク →「更新を確認」。
+5. 確認は、1 つ前の版をインストールしたまま起動し、左上の P のマーク →「Check for updates」。
    数秒後に新しい版のダウンロードが始まれば成功
 
 配信元の owner / repo は `electron-builder.yml` の `publish` に書いたものが
@@ -252,12 +257,19 @@ Windows ではリサイズのループを毎フレーム打ち消すことにな
 ```
 build/
 ├── source/                    アイコンの元絵
-│   ├── app-icon.jpg           配布アイコンの元（白地に、マークの形の写真）
+│   ├── app-icon.jpg           旧 P-on の写真版アイコン（いまはスマホ版のアイコンだけがこれを使う）
 │   └── brandmark.png          マーク単色版（図形を起こすときの原寸見本）
-├── make-icon.cjs              app-icon.jpg の角を丸めて icon.png / icon.ico を作る
-├── icon.svg                   マークの図形版（アプリ内のブランドマークと同じ形）
-├── icon.png                   写真版アイコン 512px
-└── icon.ico                   配布用。16〜256px を束ねたもの
+├── make-icon.cjs              P のマークから icon.png / icon.ico を作る
+├── make-file-icons.cjs        音声ファイル用のアイコン（file-icons/*.ico）を作る
+├── icon.svg                   P のマークの図形
+├── icon.png                   アプリアイコン 512px（グレーの角丸の地にオレンジの P）
+├── icon.ico                   配布用。16〜256px を束ねたもの
+└── entitlements.mac.plist     Mac 版の hardened runtime 用
+
+scripts/                       音源パックの準備・検証、スマホ版のバージョンとアイコンの書き出し
+tests/                         node --test の単体テストと Playwright のモバイル表示テスト
+catalog/catalog.example.json   音源パックのメタデータ見本（CI で検証する）
+android/ ios/                  Capacitor のネイティブプロジェクト
 
 src/
 ├── main/                      Electron メインプロセス
@@ -267,17 +279,24 @@ src/
 │   ├── library-store.js       保存場所と library.json の読み書き
 │   ├── library-service.js     取り込み / 削除 / プレイリスト操作
 │   ├── metadata.js            music-metadata でタグとジャケットを抽出
-│   └── media-protocol.js      hamon-media:// で配信（Range 対応）
+│   ├── media-protocol.js      hamon-media:// で配信（Range 対応）
+│   ├── bundled-content.js     同梱音源パックを初回・更新後に取り込む
+│   ├── opened-files.js        エクスプローラーの「プログラムから開く」で渡されたファイル
+│   └── updater.js             electron-updater による自動更新
 ├── preload/
 │   └── index.js               window.hamon として API を公開
 ├── shared/
-│   └── ipc-channels.js        main / preload 共通の定数
+│   ├── ipc-channels.js        main / preload 共通の定数
+│   ├── bundled-content.js     音源パックの検証（main・モバイル・scripts で共有）
+│   └── version.js             スマホ版のバージョン
 └── renderer/
     ├── index.html             メインウィンドウ
     ├── mini.html              ミニプレイヤー
     └── src/
         ├── main.js            メインウィンドウの組み立てとイベント配線
         ├── mini.js            ミニプレイヤー（音は鳴らさないリモコン）
+        ├── i18n.js            英語 / 日本語の切り替え（DOM の文言を辞書で置き換える）
+        ├── platform/          スマホ版で window.hamon の代わりになるアダプター（IndexedDB に保存）
         ├── core/              ★ DOM に触らないロジック
         │   ├── Emitter.js     最小のイベントエミッタ
         │   ├── Track.js       1 曲分の情報モデル
@@ -286,40 +305,38 @@ src/
         │   ├── Library.js     ライブラリの状態と main への操作
         │   ├── PlayQueue.js   再生キュー
         │   ├── AudioEngine.js <audio> のラッパ（再生制御）
+        │   ├── Loudness.js    ラウドネスノーマライズの補正量
+        │   ├── loudness-*.js  ラウドネスの測定（Worker）と測定結果の保存
         │   ├── Theme.js       ライト / ナイトの切り替え
-        │   └── Settings.js    透過度・アクセント色・ぼかしの保存と反映
+        │   └── Settings.js    本体の面の透け具合（固定値）
         ├── ui/                DOM 更新だけを担当
         │   ├── NowPlaying.js  ジャケット・曲情報・シーク・音量
         │   ├── TrackList.js   右カラムの一覧
         │   ├── CollectionShelf.js 下段の棚と右クリックのポップアップ
         │   ├── TrackEditor.js 楽曲情報の編集ダイアログ
         │   ├── NameDialog.js  名前入力ダイアログ
-        │   ├── AboutPanel.js  ブランドマークから出るバージョン情報
+        │   ├── AboutPanel.js  左上のロゴから出るバージョン情報
+        │   ├── SettingsPanel.js 歯車から出る設定（言語・保存先）
         │   ├── ArtistLinks.js 連名を分解して、名前ごとの検索リンクにする
         │   ├── Tooltip.js     data-tip の吹き出し
         │   ├── DropZones.js   ウィンドウ全体とゴミ箱のドロップ
         │   ├── drag.js        ドラッグ&ドロップの共通処理
+        │   ├── type-icons.js  プレイリスト / アルバム / シングルの印
         │   └── dom.js         DOM ヘルパー
-        ├── utils/time.js
+        ├── utils/             時間・dB・単数複数の書式
         └── styles/            テーマ + パーツ別 CSS
 ```
 
-アイコンは 2 系統ある。
+アイコンは 3 系統ある。
 
 | 用途 | 実体 | 直し方 |
 | --- | --- | --- |
-| 配布するアプリアイコン | `build/icon.ico` / `icon.png` | `build/source/app-icon.jpg` を差し替えて `node build/make-icon.cjs` |
-| アプリ内のブランドマーク（左上・バージョン情報） | `index.html` に直接書いた SVG | パスを書き換える。`build/icon.svg` も同じ形に揃える |
+| 配布するアプリアイコン（Windows / Mac） | `build/icon.ico` / `icon.png` | `build/make-icon.cjs` の図形と色を直して `node build/make-icon.cjs` |
+| スマホ版のアイコン | `ios/` と `android/` の各サイズ | `node scripts/mobile-icons.mjs`（元絵は `build/source/app-icon.jpg`） |
+| アプリ内のロゴ（左上） | `index.html` に直接書いた P のマークの SVG（EBNE1 の `resources/icon.svg` と同じ形。色は `--color-accent`） | パスを書き換える |
 
-`make-icon.cjs` は元絵を正方形に収めて角を丸め、サイズ違いを束ねて `.ico` にするだけ。
-**白い下敷きはデザインなのでそのまま残す**（透過にしない）。実行にはライブラリが要る。
-
-```bash
-npm install --no-save sharp png-to-ico
-```
-
-マークの図形は 3 か所（`index.html` の 2 つと `build/icon.svg`）に同じものが書いてある。
-形を変えるときは全部そろえたうえで、`build/source/app-icon.jpg` も描き直すこと。
+P のマークの図形は `build/make-icon.cjs` と `build/icon.svg` の 2 か所に同じものが書いてある。
+形を変えるときは両方そろえる。実行に要る sharp は devDependencies に入っている。
 
 ## 設計メモ
 
@@ -373,7 +390,7 @@ JS が要素を掴むのに使っているのは **`data-el="..."` 属性だけ*
 
 | | 何 | 決め方 |
 | --- | --- | --- |
-| 本体の面 | ウィンドウ全体 | `--surface-alpha`（既定 0.25）。背後のぼかしは OS のアクリル |
+| 本体の面 | ウィンドウ全体 | `--surface-alpha`（0.55）。背後のぼかしは OS のアクリル |
 | 重なる面 | 右クリックメニュー・ダイアログ・ドロップ時の覆い・ミニの操作面 | `--panel-bg`。**不透明** |
 
 重なる面は以前すりガラス（`backdrop-filter`）にしていたが、
@@ -406,10 +423,18 @@ JS が要素を掴むのに使っているのは **`data-el="..."` 属性だけ*
 $env:P_ON_LIBRARY_DIR = "D:\tmp\p-on-test"; npm run dev
 ```
 
+### 見た目の様式
+
+EBNE1 の「無垢」（`EBNE1/src/ui.rs` の `mk_pal`）に合わせている。枠・影・角丸は使わず、まとまりは余白で分ける。
+ボタンは墨 5 % の平らな面、オンの状態は墨の反転、スライダーは墨 30 % の 1 px の線に 2 px の墨の棒。
+アクセントは塗りにだけ使い、文字には使わない。窓の透け（`--surface-alpha`）は残してあり、浮くパネルだけ不透明にしている。
+値は [theme.css](../src/renderer/src/styles/theme.css) にまとめてある。
+
 ### 書体
 
-`Bahnschrift`（Windows 標準の DIN 1451 系）を先頭に置き、和文グリフを持たないので
-日本語は自動的に游ゴシックへフォールバックする。数字・欧文は DIN、日本語は游ゴシックになる。
+欧文は Figtree、和文は Noto Sans JP で、太さは Regular だけ（EBNE1 と同じく Light と太字は使わない）。どちらも `@fontsource` のパッケージからアプリに同梱しているので、
+OS に入っている書体には左右されない。Figtree に無い字（かな・漢字）は自動で Noto Sans JP に落ちる。
+指定は [theme.css](../src/renderer/src/styles/theme.css) の `--font-sans` にまとめてある。
 
 ## 開発時の小ネタ
 

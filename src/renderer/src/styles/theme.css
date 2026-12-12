@@ -3,24 +3,25 @@
  * 通常（ライト）は :root、ナイトモードは [data-theme='night'] を上書きするだけ。
  * Theme クラスが <html data-theme="..."> を書き換える。
  *
- * PMP1 のデザイン（docs/redesign/pmp1-redesign.html）。PC1 と同じ規則で組んでいる。
- *   - 無彩色の面と墨の文字。アクセントは信号オレンジ 1 色だけで、
- *     「再生中・オンになっている所」にしか使わない。警告もオレンジ（赤や緑は使わない）
- *   - 区画は細い罫線 1 本で分け、影・グラデーション・立体表現は付けない
- *   - 角はほぼ立てる。丸めるのは押せる札（ピル）だけ
- *   - 文字の大きさは 3 段（S 11 / M 13 / L 22 px）。役割の違いは書体・太さ・色で付ける
+ * PMP1 のデザイン。EBNE1 の「無垢」（v5、2026-12-04）と同じ規則で組んでいる
+ * （../../../../EBNE1/src/ui.rs の mk_pal と mockup/MBC4_v5_muku.html）。
+ *   - 色は地・墨・アクセントの 3 つだけ。灰色の文字は墨を地へ混ぜて作る（ink2 = 28 %、ink3 = 40 %）
+ *   - アクセントは信号オレンジ 1 色。塗り（再生中の印・効いている量・ロゴのマーク）にだけ使い、
+ *     文字には使わない。選ばれている・オンになっている所は墨の反転（墨の面に地の色の文字）で示す
+ *   - カード・枠・区切り線・影・立体表現は使わない。まとまりは余白で作る
+ *   - 角はすべて立てる（丸めない。ピルも無し）。押せるものは墨 5 % の平らな面
+ *   - 文字の大きさは 3 段（S 10 / M 12 / L 22 px）。ラベルは大文字・字間 0.05 em
+ *   - 背景の透け（アクリル + 半透明の面）は残す。EBNE1 の地の色を半透明にして敷く
  */
 
 /*
  * 書体はアプリに同梱する（CSP が外部フォントを禁じているため）。
  * 欧文とロゴは Figtree（SIL OFL）、和文は Noto Sans JP。Figtree に無い字（かな・漢字）は
  * 自動で次の Noto Sans JP に落ちるので、書体の指定は 1 本の並びで済む。
+ * EBNE1 と同じく Light は使わない（細字で差を付けず、色の 3 段で階層を作る）。
  */
-@import '@fontsource/figtree/300.css';
 @import '@fontsource/figtree/400.css';
-@import '@fontsource/figtree/700.css';
 @import '@fontsource/noto-sans-jp/400.css';
-@import '@fontsource/noto-sans-jp/300.css';
 
 :root {
   /*
@@ -33,71 +34,77 @@
    * Settings が書き込む。ウィンドウの外側のぼかしは OS のアクリルが担当している。
    */
   --surface-alpha: 0.55;
-  /* 面の色（cell #E8E9E5）と墨の色。罫線や溝は墨の半透明にして、どの壁紙の上でも同じ濃さに見せる */
-  --cell-rgb: 232 233 229;
-  --ink-rgb: 17 18 16;
+  /*
+   * 地（EBNE1 ライト #EEEFF2）と墨（#141414）。面と線は墨の半透明にして、どの壁紙の上でも同じ濃さに見せる
+   */
+  --cell-rgb: 238 239 242;
+  --ink-rgb: 20 20 20;
 
   /* --- 面 --- */
   --color-bg: rgb(var(--cell-rgb) / calc(var(--surface-alpha) * 100%));
   --color-panel: rgb(var(--ink-rgb) / 3%);
-  --color-sunken: rgb(var(--ink-rgb) / 6%);
-  --color-border: rgb(var(--ink-rgb) / 16%);
+  --color-sunken: rgb(var(--ink-rgb) / 5%);
+  --color-border: rgb(var(--ink-rgb) / 12%);
   --color-border-strong: rgb(var(--ink-rgb) / 30%);
 
-  /* --- 文字 --- */
-  --color-text: #111210;
-  --color-text-muted: #575854;
-  --color-text-faint: #8f908b;
+  /* --- 文字（ink / ink2 = 地へ 28 % / ink3 = 地へ 40 %） --- */
+  --color-text: #141414;
+  --color-text-muted: #515152;
+  --color-text-faint: #6b6c6d;
 
-  /* --- 墨の面（塗りつぶしボタンなど） --- */
-  --color-ink: #111210;
-  --color-ink-contrast: #f4f4f1;
+  /* --- 墨の面（選ばれている・オンの所、決定ボタン） --- */
+  --color-ink: #141414;
+  --color-ink-contrast: #eeeff2;
 
-  /* --- アクセント: 信号オレンジ。どの画面でもこの 1 色だけ --- */
+  /* --- アクセント: 信号オレンジ。どの画面でもこの 1 色だけで、濃淡や半透明の派生は作らない --- */
   --color-accent: #ff4d0f;
-  --color-accent-hover: #ff6a33;
-  --color-accent-contrast: #111210;
+  --color-accent-hover: var(--color-accent);
+  --color-accent-contrast: #141414;
 
-  /* スライダーの溝 */
-  --color-track: rgb(var(--ink-rgb) / 14%);
+  /* スライダーの溝（EBNE1 の hair: 墨 30 % の線） */
+  --color-track: rgb(var(--ink-rgb) / 30%);
   /* 削除など取り返しのつかない操作も、赤ではなくオレンジで示す */
   --color-danger: #ff4d0f;
 
   /*
    * --- 重なる面（メニュー・ダイアログ・ドロップ時の覆い・ミニの操作面） ---
-   * 透かすと下の文字と重なって読めなくなるので、不透明な cell を重ねる。
-   * 影は付けず、輪郭の線だけで下の面と分ける。
+   * 透かすと下の文字と重なって読めなくなるので、不透明な面を重ねる。
+   * 枠も影も付けず、地より 1 段明るい面（EBNE1 の surf2 に当たる）で下の面と分ける。
    */
-  --panel-bg: #e8e9e5;
-  --panel-border: #c3c4bf;
-  --panel-shadow: 0 0 0 1px var(--panel-border);
+  --panel-bg: #f7f7f9;
+  --panel-border: transparent;
+  --panel-shadow: none;
   /* ドロップ時に画面全体へかぶせる面 */
-  --color-veil: #e8e9e5;
+  --color-veil: #eeeff2;
 
   /* --- メインUIの上に浮くもの（メニュー）の面 --- */
-  --glass-bg: #e8e9e5;
-  --glass-border: #c3c4bf;
+  --glass-bg: #f7f7f9;
+  --glass-border: transparent;
+
+  /* --- 吹き出し（EBNE1 の tip_bg / tip_text）。ライトは墨の地に地の色の文字 --- */
+  --tip-bg: rgb(20 20 20 / 96%);
+  --tip-text: #eeeff2;
 
   /*
    * --- 面と線 ---
-   * frost      押せるものの面（ほぼ透明。輪郭の線で見せる）
-   * frost-hi   選ばれているものの面（少し明るい）
-   * hairline   罫線の色
-   * outline    輪郭の線そのもの（box-shadow で 1px 引く。枠線と違って寸法が変わらない）
+   * frost      押せるものの面（墨 5 % の平らな面）
+   * frost-hi   ポインタが乗ったときの面（墨 10 %）
+   * hairline   残す線（スライダーの溝など）の色。区切り線には使わない
+   * outline    輪郭の線。無垢では引かないので空にしてある
    */
-  --frost: rgb(var(--ink-rgb) / 4%);
-  --frost-hi: rgb(255 255 255 / 45%);
-  --hairline: rgb(var(--ink-rgb) / 16%);
-  --outline: 0 0 0 1px var(--hairline);
-  /* 大文字のラベル（区画名・ボタン）の字間 */
-  --label-tracking: 0.08em;
+  --frost: rgb(var(--ink-rgb) / 5%);
+  --frost-hi: rgb(var(--ink-rgb) / 10%);
+  --hairline: rgb(var(--ink-rgb) / 30%);
+  --outline: 0 0 0 0 transparent;
+  /* 大文字のラベル（ボタン・小見出し）の字間。EBNE1 と同じ 0.05 em（10 px で 0.5 px） */
+  --label-tracking: 0.05em;
 
-  /* --- かたち。角はほぼ立て、丸めるのはピルだけ --- */
-  --radius-sm: 2px;
-  --radius-md: 3px;
-  --radius-lg: 3px;
-  --radius-xl: 4px;
-  --radius-pill: 999px;
+  /* --- かたち。角はすべて立てる --- */
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+  --radius-pill: 0;
 
   /* --- 余白（10 px のグリッドに乗せる） --- */
   --space-1: 4px;
@@ -110,20 +117,20 @@
 
   /*
    * --- 書体 ---
-   * 欧文は Figtree、和文は Noto Sans JP。ラベル・数字（--font-mono）も同じ並びで、細字（300）で差を付ける。
-   * ロゴだけ Figtree Bold（700）を使う。
+   * 欧文は Figtree、和文は Noto Sans JP。ラベル・数字（--font-mono）も同じ並びで、太さは Regular だけ。
+   * ロゴは文字ではなく P のマーク（index.html の SVG）。
    */
   --font-sans: 'Figtree', 'Noto Sans JP', 'Yu Gothic UI', 'Hiragino Sans', Meiryo, system-ui, sans-serif;
   --font-mono: var(--font-sans);
   /*
-   * 字の大きさは 3 段だけ。
-   *   S 11 px … ラベル・数字・補足
-   *   M 13 px … 本文（曲名以外の和文）
-   *   L 22 px … 曲名
+   * 字の大きさは 3 段だけ。EBNE1 と同じく 10 px より小さい字は使わない。
+   *   S 10 px … ラベル・数字・補足（EBNE1 の label / note / tick）
+   *   M 12 px … 本文（曲名やアーティスト名。和文が潰れないよう EBNE1 の 11 より 1 段大きい）
+   *   L 22 px … 再生中の曲名（この画面の主役）
    * 既存の名前（2xs〜title）はこの 3 段に割り当ててある。
    */
-  --font-size-s: 11px;
-  --font-size-m: 13px;
+  --font-size-s: 10px;
+  --font-size-m: 12px;
   --font-size-l: 22px;
   --font-size-2xs: var(--font-size-s);
   --font-size-xs: var(--font-size-s);
@@ -131,7 +138,7 @@
   --font-size-md: var(--font-size-m);
   --font-size-lg: var(--font-size-m);
   --font-size-title: var(--font-size-l);
-  /* 字の太さ。同梱する Noto Sans JP は Light と Regular だけなので、太字はロゴ（Figtree）以外に使わない */
+  /* 字の太さ。同梱する書体は Regular だけなので、強調は太さではなく色と位置で付ける */
   --weight-medium: 400;
   --weight-strong: 400;
 
@@ -142,8 +149,9 @@
   /**
    * 窓の外周に取るセーフティエリア。ここには何も置かない（区切り線も引かない）。
    * 上部バー・中段・棚はすべてこの内側に収める。
+   * 無垢は枠を持たず余白でまとめるので、PC1 の頃（20）より広く取る。
    */
-  --safe-area: 20px;
+  --safe-area: 30px;
   /**
    * 上辺は空けない。上部バー（ロゴ列）を窓の上端から始め、
    * 最小化 / 最大化 / 閉じるのホバーの四角が窓の上端からバーの下の線までを埋めるようにする
@@ -176,23 +184,26 @@
   --transition-theme: 240ms ease;
 }
 
+/* EBNE1 ダーク: 地 #161715、墨 #E7E8E4。灰色の文字はライトと同じ比で混ぜる */
 [data-theme='night'] {
   --cell-rgb: 22 23 21;
-  --ink-rgb: 232 233 229;
+  --ink-rgb: 231 232 228;
 
-  --color-text: #e8e9e5;
-  --color-text-muted: #a6a7a2;
-  --color-text-faint: #7d7e79;
+  --color-text: #e7e8e4;
+  --color-text-muted: #adaeaa;
+  --color-text-faint: #939491;
 
-  --color-ink: #e8e9e5;
+  --color-ink: #e7e8e4;
   --color-ink-contrast: #161715;
+  --color-accent-contrast: #161715;
 
-  --frost-hi: rgb(255 255 255 / 8%);
+  /* 地を墨へ 7 % 寄せた面（EBNE1 の surf2 より 1 段明るく、透けた本体の上でも見分けられる） */
+  --panel-bg: #242523;
+  --color-veil: #161715;
 
-  --panel-bg: #1b1c1a;
-  --panel-border: #343532;
-  --color-veil: #1b1c1a;
+  --glass-bg: #242523;
 
-  --glass-bg: #1b1c1a;
-  --glass-border: #343532;
+  /* 吹き出しは地を墨へ 12 % 寄せた面に墨の文字 */
+  --tip-bg: rgb(47 48 46 / 97%);
+  --tip-text: #e7e8e4;
 }

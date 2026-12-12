@@ -3,7 +3,7 @@
  * 既定では隠れていて、アルバムやプレイリストを再生したときだけ開く。
  */
 /*
- * 右カラム。板にはせず、左の列とは縦の罫線 1 本で分ける。
+ * 右カラム。板にも罫線にもせず、左の列とは余白で分ける。
  */
 .tracklist {
   display: none;
@@ -11,7 +11,6 @@
   min-height: 0;
   margin: 0;
   border: none;
-  border-left: 1px solid var(--hairline);
   border-radius: 0;
   background: transparent;
   overflow: hidden;
@@ -28,7 +27,7 @@
   outline-offset: -2px;
 }
 
-/* 見出し。区画名と同じ高さに置き、下に罫線を 1 本引く */
+/* 見出し。区画名と同じ高さに置く。下の行とは余白で分ける */
 .tracklist__head {
   display: flex;
   align-items: center;
@@ -36,7 +35,6 @@
   gap: var(--space-3);
   margin: 0 var(--space-4);
   padding: var(--space-4) 0 var(--space-3);
-  border-bottom: 1px solid var(--hairline);
 }
 
 /*
@@ -56,9 +54,7 @@
 
 .tracklist__count {
   font-family: var(--font-mono);
-  font-weight: 300;
   font-size: var(--font-size-s);
-  letter-spacing: 0.06em;
   color: var(--color-text-faint);
   flex: none;
 }
@@ -68,9 +64,8 @@
   appearance: none;
   flex: none;
   border: none;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  box-shadow: var(--outline);
+  border-radius: 0;
+  background: var(--frost);
   color: var(--color-text-muted);
   font: inherit;
   font-family: var(--font-mono);
@@ -87,18 +82,13 @@
 }
 
 .tracklist__edit:hover {
-  box-shadow: 0 0 0 1px var(--color-text-faint);
+  background: var(--frost-hi);
   color: var(--color-text);
 }
 
-/* 再生キューを空にする。取り返しはつくが、押し間違えたくないので色で区別する */
-.tracklist__edit--danger {
-  color: var(--color-danger);
-}
-
+/* 再生キューを空にする。押し間違えたくないので、ポインタが乗ったときだけオレンジの面にする */
 .tracklist__edit--danger:hover {
   background: var(--color-danger);
-  box-shadow: 0 0 0 1px var(--color-danger);
   color: var(--color-accent-contrast);
 }
 
@@ -106,10 +96,10 @@
   display: none;
 }
 
+/* 編集中は墨を反転させる（オンの状態はアクセントではなく墨で示す） */
 .tracklist__edit[data-active='true'] {
-  background: var(--color-accent);
-  box-shadow: none;
-  color: var(--color-accent-contrast);
+  background: var(--color-ink);
+  color: var(--color-ink-contrast);
 }
 
 .tracklist__items {
@@ -132,7 +122,7 @@
 }
 
 .tracklist__items::-webkit-scrollbar-thumb {
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   background: var(--color-border-strong);
 }
 
@@ -161,11 +151,10 @@
   grid-template-columns: 2.2em minmax(0, 1fr) auto auto;
   align-items: center;
   gap: var(--space-3);
-  /* 行は罫線で区切った 40 px の帯 */
+  /* 行は 40 px の帯。罫線は引かず、ポインタが乗った行だけ墨 5 % で塗る */
   min-height: 40px;
   padding: var(--space-1) var(--space-1);
-  border: 1px solid transparent;
-  border-bottom-color: var(--hairline);
+  border: none;
   border-radius: 0;
   cursor: pointer;
   /*
@@ -175,13 +164,11 @@
    */
   transition:
     background 240ms ease,
-    border-color 240ms ease,
-    box-shadow 240ms ease,
     opacity 180ms ease;
 }
 
 .track:hover {
-  background: var(--frost-hi);
+  background: var(--frost);
 }
 
 /* 鳴っている行。番号の代わりにオレンジの四角を出し、文字を墨にする */
@@ -213,18 +200,13 @@
  * JS が次のフレームでこの印を外すと、ここから元の見た目へ滑らかに戻る。
  */
 .track[data-settling='true'] {
-  border-color: var(--glass-border);
   background: var(--glass-bg);
-  box-shadow: var(--panel-shadow);
   /*
    * 落ちた瞬間から濃さは満たしておく（opacity は動かさない）。
    * 薄いところから現れると、置いたはずの短冊が透けて見えてしまう。
    */
   opacity: 1;
-  transition:
-    background 240ms ease,
-    border-color 240ms ease,
-    box-shadow 240ms ease;
+  transition: background 240ms ease;
 }
 
 /*
@@ -240,9 +222,7 @@
   left: 0;
   z-index: 90;
   opacity: 1;
-  border-color: var(--glass-border);
   background: var(--glass-bg);
-  box-shadow: var(--panel-shadow);
   pointer-events: none;
 }
 
@@ -260,10 +240,8 @@
 .track__index {
   position: relative;
   font-family: var(--font-mono);
-  font-weight: 300;
   font-size: var(--font-size-s);
   font-variant-numeric: tabular-nums;
-  letter-spacing: 0.06em;
   color: var(--color-text-faint);
 }
 
@@ -306,7 +284,6 @@
 
 .track__duration {
   font-family: var(--font-mono);
-  font-weight: 300;
   font-size: var(--font-size-s);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-faint);
@@ -374,9 +351,8 @@
 .track__action {
   appearance: none;
   border: none;
-  border-radius: var(--radius-pill);
-  background: var(--frost-hi);
-  box-shadow: var(--outline);
+  border-radius: 0;
+  background: var(--frost);
   color: inherit;
   font: inherit;
   font-size: var(--font-size-xs);
@@ -389,7 +365,6 @@
 
 .track__action:hover {
   background: var(--color-ink);
-  box-shadow: 0 0 0 1px var(--color-ink);
   color: var(--color-ink-contrast);
 }
 
@@ -433,11 +408,12 @@
   padding: var(--space-1) 0;
 }
 
+/* 入力欄も枠は引かず、墨 5 % の平らな面にする */
 .track__field {
   width: 100%;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg);
+  border: none;
+  border-radius: 0;
+  background: var(--frost);
   color: var(--color-text);
   font: inherit;
   font-size: var(--font-size-sm);
@@ -456,7 +432,6 @@
 }
 
 .track__field:focus {
-  outline: 2px solid var(--color-accent);
+  outline: 1px solid var(--color-ink);
   outline-offset: -1px;
-  border-color: transparent;
 }

@@ -52,7 +52,7 @@
 
 /* 削除の項目。クラス名は CollectionShelf.js が menu__item--${variant} で組み立てる */
 .menu__item--danger {
-  color: var(--color-danger);
+  color: var(--color-text);
 }
 
 .menu__item--danger:hover {
@@ -66,7 +66,6 @@
   display: grid;
   gap: 1px;
   padding: var(--space-2) var(--space-3) var(--space-3);
-  border-bottom: 1px solid var(--color-border);
   margin-bottom: var(--space-1);
   max-width: 280px;
 }
@@ -101,10 +100,11 @@
 
 /* ---- 収録曲 ---- */
 
+/* 線は引かず、余白だけで分ける */
 .menu__divider {
-  height: 1px;
-  margin: var(--space-1) 0;
-  background: var(--color-border);
+  height: var(--space-2);
+  margin: 0;
+  background: transparent;
 }
 
 .menu__tracks {
@@ -125,7 +125,7 @@
 }
 
 .menu__tracks::-webkit-scrollbar-thumb {
-  border-radius: var(--radius-pill);
+  border-radius: 0;
   background: var(--color-border-strong);
 }
 
@@ -171,9 +171,9 @@
   width: 18px;
   height: 18px;
   padding: 0;
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-sm);
-  background: transparent;
+  border: none;
+  border-radius: 0;
+  background: var(--frost);
   color: inherit;
   font: inherit;
   font-size: var(--font-size-xs);
@@ -189,6 +189,5 @@
 
 .menu__queue:hover {
   background: var(--color-ink-contrast);
-  border-color: var(--color-ink-contrast);
   color: var(--color-ink);
 }

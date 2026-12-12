@@ -51,7 +51,7 @@ files:
   - '!electron.vite.config.{js,ts,mjs,cjs}'
   - '!{.editorconfig,.gitignore,README.md,CHANGELOG.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml,yarn.lock}'
-  - '!{android,ios,server,catalog,tests,scripts,docs}/**/*'
+  - '!{android,ios,catalog,tests,scripts,docs}/**/*'
   - '!generated/**/*'
 
 mac:
@@ -73,7 +73,7 @@ mac:
       role: Viewer
 
 win:
-  # build/source/app-icon.jpg から build/make-icon.cjs が作ったもの
+  # build/make-icon.cjs が P のマーク（build/icon.svg と同じ図形）から作ったもの
   icon: build/icon.ico
   # 電子署名。exe とインストーラの両方に付き、配布後に中身が
   # すり替えられていないことを利用者が確かめられるようにする。

@@ -28,7 +28,7 @@
   color: var(--color-text-muted);
   cursor: pointer;
   transition:
-    box-shadow var(--transition-fast),
+    background var(--transition-fast),
     color var(--transition-fast),
     transform var(--transition-fast);
 }
@@ -51,11 +51,11 @@
   cursor: default;
 }
 
-/* 主役の再生ボタン。一回り大きな四角に細い罫線を 1 本だけ引き、アイコンは墨 */
+/* 主役の再生ボタン。一回り大きな、墨 5 % の平らな四角。アイコンは墨 */
 .transport__button--play {
   --key-size: 60px;
 
-  box-shadow: inset 0 0 0 1px var(--hairline);
+  background: var(--frost);
   color: var(--color-text);
 }
 
@@ -65,12 +65,12 @@
 }
 
 .transport__button--play:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1px var(--color-text-faint);
+  background: var(--frost-hi);
 }
 
 /*
- * ループ。off / all / one の 3 状態を data-repeat で持つ。
- * 効いている間だけアイコンをオレンジにする。
+ * リピート。off / all / one の 3 状態を data-repeat で持つ。
+ * 効いている間は墨を反転させる（EBNE1 の無垢では、オンの状態はアクセントではなく墨の反転）。
  */
 .transport__button--repeat .icon--repeat-one,
 .transport__button--repeat[data-repeat='one'] .icon--repeat {
@@ -81,13 +81,15 @@
   display: block;
 }
 
-.transport__button--repeat:not([data-repeat='off']) {
-  color: var(--color-accent);
+.transport__button--repeat:not([data-repeat='off']),
+.transport__button--shuffle[data-shuffle='true'] {
+  background: var(--color-ink);
+  color: var(--color-ink-contrast);
 }
 
-/* シャッフル。ループと同じで、効いている間だけアイコンをオレンジにする */
-.transport__button--shuffle[data-shuffle='true'] {
-  color: var(--color-accent);
+.transport__button--repeat:not([data-repeat='off']):hover:not(:disabled),
+.transport__button--shuffle[data-shuffle='true']:hover:not(:disabled) {
+  color: var(--color-ink-contrast);
 }
 
 /* data-playing に応じて ▶ / ⏸ を差し替える */

@@ -212,10 +212,8 @@ body {
 .mini__artist {
   margin: 0;
   font-family: var(--font-mono);
-  font-weight: 300;
   font-size: var(--font-size-s);
-  letter-spacing: 0.06em;
-  color: var(--color-text-faint);
+  color: var(--color-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -253,9 +251,10 @@ body {
   height: 16px;
 }
 
-/* ピン留め中はアイコンをオレンジにする */
+/* ピン留め中は墨を反転させる（オンの状態はアクセントではなく墨で示す） */
 .mini__iconbutton[data-active='true'] {
-  color: var(--color-accent);
+  background: var(--color-ink);
+  color: var(--color-ink-contrast);
 }
 
 /* ---- シークと音量 ---- */
@@ -301,7 +300,6 @@ body {
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-weight: 300;
   font-size: var(--font-size-s);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-faint);
@@ -346,16 +344,16 @@ body {
   height: 14px;
 }
 
-/* 再生ボタンはメインと同じく、細い罫線の四角に墨のアイコン */
+/* 再生ボタンはメインと同じく、墨 5 % の平らな四角に墨のアイコン */
 .mini__button--play {
   width: 36px;
   height: 36px;
-  border-color: var(--hairline);
+  background: var(--frost);
   color: var(--color-text);
 }
 
 .mini__button--play:hover:not(:disabled) {
-  border-color: var(--color-text-faint);
+  background: var(--frost-hi);
 }
 
 .mini__button--play svg {
