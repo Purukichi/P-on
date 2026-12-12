@@ -91,6 +91,7 @@ el.seek.addEventListener('pointerdown', () => {
 el.seek.addEventListener('input', () => {
   const ratio = Number(el.seek.value)
   setFill(el.seek, ratio)
+  lastProgress = null
   el.current.textContent = formatTime(ratio * lastDuration)
 })
 const commitSeek = () => {
@@ -114,10 +115,14 @@ window.hamon.player.onState(render)
 let lastTitle = null
 let lastCoverUrl = null
 
+/*
+ * 再生中は 1 秒に 24 回届く。毎回すべてを書き込むと、そのたびに組み直しと描き直しが起きるので、
+ * 値が変わったところだけ書き込む（setText / setData / setAttr）。
+ */
 function render(state) {
   const hasTrack = Boolean(state?.trackId)
-  root.dataset.hasTrack = String(hasTrack)
-  root.dataset.playing = String(Boolean(state?.isPlaying))
+  setData(root, 'hasTrack', String(hasTrack))
+  setData(root, 'playing', String(Boolean(state?.isPlaying)))
 
   // 高頻度の time-update でマーキーを作り直さないよう、タイトルが変わったときだけ
   const title = hasTrack ? state.title : 'No track selected'
@@ -125,32 +130,38 @@ function render(state) {
     lastTitle = title
     setMarqueeText(el.title, title)
   }
-  el.artist.textContent = hasTrack ? state.artist : '—'
-  el.toggle.setAttribute('aria-label', state?.isPlaying ? 'Pause' : 'Play')
+  setText(el.artist, hasTrack ? state.artist : '—')
+  setAttr(el.toggle, 'aria-label', state?.isPlaying ? 'Pause' : 'Play')
 
-  if (state?.coverUrl) {
-    el.art.src = state.coverUrl
-    el.art.hidden = false
-  } else {
-    el.art.removeAttribute('src')
-    el.art.hidden = true
-  }
-  if (state?.coverUrl !== lastCoverUrl) {
-    lastCoverUrl = state?.coverUrl ?? null
-    applyTint(lastCoverUrl)
+  // ジャケットは変わったときだけ差し替える（同じ src を入れ直すと読み込みの確認が走る）
+  const coverUrl = state?.coverUrl ?? null
+  if (coverUrl !== lastCoverUrl) {
+    lastCoverUrl = coverUrl
+    if (coverUrl) {
+      el.art.src = coverUrl
+      el.art.hidden = false
+    } else {
+      el.art.removeAttribute('src')
+      el.art.hidden = true
+    }
+    applyTint(coverUrl)
   }
 
   lastDuration = state?.duration ?? 0
-  el.duration.textContent = formatTime(lastDuration)
+  setText(el.duration, formatTime(lastDuration))
   el.seek.disabled = !hasTrack
   el.prev.disabled = !state?.hasPrevious
   el.next.disabled = !state?.hasNext
 
   if (!isScrubbing) {
-    const progress = state?.progress ?? 0
-    el.seek.value = String(progress)
-    setFill(el.seek, progress)
-    el.current.textContent = formatTime(state?.currentTime ?? 0)
+    // 塗りは 1/1000 刻みに丸める（ミニのバーは 1000 px より短いので見た目は変わらない）
+    const progress = Math.round((state?.progress ?? 0) * 1000) / 1000
+    if (progress !== lastProgress) {
+      lastProgress = progress
+      el.seek.value = String(progress)
+      setFill(el.seek, progress)
+    }
+    setText(el.current, formatTime(state?.currentTime ?? 0))
   }
 
   // 音量はこちらから送った直後に戻ってくるので、つまみを掴んでいない間だけ追従させる
@@ -163,6 +174,20 @@ function render(state) {
 
 function setFill(element, ratio) {
   element.style.setProperty('--fill', String(ratio))
+}
+
+let lastProgress = null
+
+function setText(element, text) {
+  if (element.textContent !== text) element.textContent = text
+}
+
+function setData(element, key, value) {
+  if (element.dataset[key] !== value) element.dataset[key] = value
+}
+
+function setAttr(element, name, value) {
+  if (element.getAttribute(name) !== value) element.setAttribute(name, value)
 }
 
 // ---- ジャケットの主要色で余白を塗る ----------------------------------------

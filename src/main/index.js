@@ -21,8 +21,11 @@ app.setAppUserModelId(APP_ID)
  * userData のフォルダ名は既定では製品名から決まるので、そのままだと
  * ライブラリの保存先の記録（config.json）が見つからなくなる。置き場所は P-on のまま据え置く。
  * 単一起動のロックも userData に作られるので、requestSingleInstanceLock より前に呼ぶこと。
+ *
+ * 開発や計測のときは P_ON_USER_DATA_DIR で別の置き場所を指せる。
+ * こうすると、使っているアプリ（とその単一起動のロック）とぶつからずに 2 つ目を立ち上げられる。
  */
-app.setPath('userData', join(app.getPath('appData'), 'P-on'))
+app.setPath('userData', process.env.P_ON_USER_DATA_DIR?.trim() || join(app.getPath('appData'), 'P-on'))
 
 // whenReady より前に呼ぶ必要がある
 registerMediaScheme()

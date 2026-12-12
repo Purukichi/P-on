@@ -126,6 +126,7 @@ export function openMiniPlayer() {
   if (mini.isMinimized()) mini.restore()
   mini.show()
   watchMiniHover()
+  main.webContents.send(IPC.WINDOW_MINI_SHOWN, true)
   main.hide()
 
   /*
@@ -217,6 +218,7 @@ export function closeMiniPlayer() {
 
   const main = getMainWindow()
   if (!main) return
+  main.webContents.send(IPC.WINDOW_MINI_SHOWN, false)
   main.show()
   main.focus()
 }
@@ -309,6 +311,7 @@ function createMiniWindow() {
   miniWindow.on('closed', () => {
     stopMiniHoverWatch()
     miniWindow = null
+    getMainWindow()?.webContents.send(IPC.WINDOW_MINI_SHOWN, false)
   })
 
   loadRenderer(miniWindow, 'mini.html')

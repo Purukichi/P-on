@@ -307,8 +307,9 @@ window.hamon.player.onCommand(({ type, value } = {}) => {
 window.hamon.player.onStateRequested(() => publishPlayerState())
 
 pick(root, 'open-mini').addEventListener('click', () => {
-  publishPlayerState()
+  // main 側は見えているミニにしか状態を渡さないので、先に開いてから送る（IPC は送った順に届く）
   window.hamon.windows.openMini()
+  publishPlayerState()
 })
 
 // ---- 配線: トランスポート ------------------------------------------------
@@ -385,7 +386,19 @@ engine.on('ended', () => {
 
 engine.on('error', (error) => setStatus(error.message, { tone: 'error' }))
 engine.on('state-change', () => publishPlayerState())
-engine.on('time-update', () => publishPlayerState())
+/*
+ * 再生位置は 1 秒に 24 回届く。ミニプレイヤーを出している間だけ送る
+ * （出していない間も送ると、その都度 main プロセスを起こして無駄に CPU を使う）。
+ * 曲や再生状態が変わったときは、ミニを出しているかどうかに関係なく送る。
+ * メインの窓は隠されても document.hidden が変わらないので、main プロセスからの知らせで判断する。
+ */
+let miniShown = false
+window.hamon.windows.onMiniShown?.((shown) => {
+  miniShown = Boolean(shown)
+})
+engine.on('time-update', () => {
+  if (miniShown) publishPlayerState()
+})
 engine.on('volume-change', () => publishPlayerState())
 
 // タグに長さが入っていなかった曲は、再生時に判明した値を library.json へ書き戻す

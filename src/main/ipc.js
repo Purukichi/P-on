@@ -239,7 +239,9 @@ export function registerIpcHandlers() {
  */
 function registerPlayerRelay() {
   ipcMain.on(IPC.PLAYER_STATE, (_event, state) => {
-    getMiniWindow()?.webContents.send(IPC.PLAYER_STATE, state)
+    // 畳んである（隠れている）ミニには送らない。開いたときに PLAYER_REQUEST_STATE で取り直す
+    const mini = getMiniWindow()
+    if (mini && !mini.isDestroyed() && mini.isVisible()) mini.webContents.send(IPC.PLAYER_STATE, state)
   })
 
   ipcMain.on(IPC.PLAYER_COMMAND, (_event, command) => {

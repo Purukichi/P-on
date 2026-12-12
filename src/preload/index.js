@@ -121,6 +121,8 @@ const api = {
      * :hover の代わりにこれを使う。
      */
     onMiniHover: (callback) => subscribe(IPC.WINDOW_MINI_HOVER, callback),
+    /** ミニプレイヤーを出した（true） / 畳んだ（false）ときに呼ばれる（メイン側で使う） */
+    onMiniShown: (callback) => subscribe(IPC.WINDOW_MINI_SHOWN, callback),
     /** OS が描くタイトルバーの色を本文と揃える */
     setTitleBar: (colors) => ipcRenderer.send(IPC.WINDOW_SET_TITLEBAR, colors)
   },

@@ -82,6 +82,11 @@ export const IPC = {
    * マウスイベントが届かない。位置は main 側で見て知らせる。
    */
   WINDOW_MINI_HOVER: 'window:mini-hover',
+  /**
+   * ミニプレイヤーを出した / 畳んだ（main -> メイン）。
+   * メインは隠されても document.hidden が変わらないので、ミニに再生位置を流すかどうかはこれで決める。
+   */
+  WINDOW_MINI_SHOWN: 'window:mini-shown',
   /** メインウィンドウの最小化 / 最大化（元に戻す） / 閉じる */
   WINDOW_MINIMIZE: 'window:minimize',
   WINDOW_TOGGLE_MAXIMIZE: 'window:toggle-maximize',

@@ -199,6 +199,7 @@ export class NowPlaying extends Emitter {
     this.#listen(seek, 'input', () => {
       const ratio = Number(seek.value)
       this.#setFill(seek, ratio)
+      this.#lastFill = null
       this.#el.currentTime.textContent = formatTime(ratio * this.#engine.duration)
     })
     this.#listen(seek, 'change', () => {
@@ -207,6 +208,17 @@ export class NowPlaying extends Emitter {
     })
     this.#listen(seek, 'pointerup', () => {
       this.#isScrubbing = false
+    })
+
+    // 隠れている間は時刻を描いていないので、見えるようになったらすぐ今の位置に合わせる
+    this.#listen(document, 'visibilitychange', () => {
+      if (document.hidden) return
+      this.#lastFill = null
+      this.#renderTime({
+        currentTime: this.#engine.currentTime,
+        duration: this.#engine.duration,
+        progress: this.#engine.progress
+      })
     })
 
     this.#listen(volume, 'input', () => {
@@ -353,13 +365,27 @@ export class NowPlaying extends Emitter {
     this.#el.playToggle.dataset.tip = isPlaying ? 'Pause (Space)' : 'Play (Space)'
   }
 
+  /*
+   * 再生中は 1 秒に 24 回呼ばれる。毎回そのまま書き込むと、そのたびに文字の組み直し（レイアウト）と
+   * 描き直しが起きて CPU を食う。そこで、見た目が変わるときだけ書き込む。
+   *   - 時刻の文字は秒が変わったときだけ（1 秒に 1 回）
+   *   - バーの塗りは 1/1000 刻みに丸める（1000 px より短いバーなら 1 px 未満の差は見えない）
+   * 窓が最小化されている間（document.hidden）は何も描かず、戻ったときにまとめて描く。
+   */
   #renderTime({ currentTime, duration, progress }) {
-    this.#el.duration.textContent = formatTime(duration)
+    if (document.hidden) return
+    setText(this.#el.duration, formatTime(duration))
     if (this.#isScrubbing) return
-    this.#el.currentTime.textContent = formatTime(currentTime)
-    this.#el.seek.value = String(progress)
-    this.#setFill(this.#el.seek, progress)
+    setText(this.#el.currentTime, formatTime(currentTime))
+    const fill = Math.round(progress * 1000) / 1000
+    if (fill === this.#lastFill) return
+    this.#lastFill = fill
+    this.#el.seek.value = String(fill)
+    this.#setFill(this.#el.seek, fill)
   }
+
+  /** 最後に描いたシークバーの塗り（1/1000 刻み）。null なら次は必ず描く */
+  #lastFill = null
 
   #renderVolume(value) {
     this.#el.volume.value = String(value)
@@ -375,6 +401,11 @@ export class NowPlaying extends Emitter {
     target.addEventListener(type, handler, options)
     this.#disposers.push(() => target.removeEventListener(type, handler, options))
   }
+}
+
+/** 文字が変わるときだけ書き込む（同じ文字でも textContent に入れると組み直しが起きるため） */
+function setText(element, text) {
+  if (element.textContent !== text) element.textContent = text
 }
 
 /** この曲をどれだけ動かしているかの一文 */
