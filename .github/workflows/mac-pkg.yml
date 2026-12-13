@@ -2,8 +2,13 @@ name: Mac pkg (Tauri)
 # Mac のビルドは月の利用枠を使うので、手で起動したときだけ動かす
 on:
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'package.json の版と同じ名前のリリースに pkg と更新用ファイルを載せ、latest.json に Mac の分を書き足す'
+        type: boolean
+        default: false
 permissions:
-  contents: read
+  contents: write
 jobs:
   pkg:
     runs-on: macos-15
@@ -19,18 +24,43 @@ jobs:
           workspaces: src-tauri
       - run: npm ci
       - run: npm run content:ensure
-      # .app だけを作る（署名なし。ad-hoc 署名だけ付く）。更新用の署名ファイルは Mac では作らない（tauri.macos.conf.json）
+      # .app と、自動更新に使う .app.tar.gz とその署名（.sig）を作る。署名の鍵はリポジトリの Secrets に置いてある
       - run: npx tauri build --bundles app
-      - name: Make pkg
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ''
+      - name: Make pkg and updater files
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          APP=src-tauri/target/release/bundle/macos/PMP1.app
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          BUNDLE=src-tauri/target/release/bundle/macos
           mkdir -p out
-          pkgbuild --component "$APP" --install-location /Applications \
+          chmod +x scripts/mac-pkg/postinstall
+          pkgbuild --component "$BUNDLE/PMP1.app" --install-location /Applications \
+            --scripts scripts/mac-pkg \
             --identifier com.hamon.player --version "$VERSION" \
             "out/PMP1_${VERSION}_aarch64.pkg"
+          cp "$BUNDLE/PMP1.app.tar.gz" "out/PMP1_${VERSION}_aarch64.app.tar.gz"
+          cp "$BUNDLE/PMP1.app.tar.gz.sig" "out/PMP1_${VERSION}_aarch64.app.tar.gz.sig"
           ls -la out
       - uses: actions/upload-artifact@v4
         with:
           name: mac-pkg
-          path: out/*.pkg
+          path: out/*
+      # Windows の分は手元のビルドが latest.json に書いてある。そこへ Mac（Apple シリコン）の分を書き足して差し替える
+      - name: Publish to release
+        if: ${{ inputs.publish }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$VERSION"
+          gh release download "$TAG" --pattern latest.json --dir prev
+          SIG=$(cat "out/PMP1_${VERSION}_aarch64.app.tar.gz.sig")
+          URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/PMP1_${VERSION}_aarch64.app.tar.gz"
+          jq --arg sig "$SIG" --arg url "$URL" \
+            '.platforms["darwin-aarch64"] = { signature: $sig, url: $url }' prev/latest.json > out/latest.json
+          cat out/latest.json
+          gh release upload "$TAG" --clobber \
+            "out/PMP1_${VERSION}_aarch64.pkg" \
+            "out/PMP1_${VERSION}_aarch64.app.tar.gz" \
+            out/latest.json

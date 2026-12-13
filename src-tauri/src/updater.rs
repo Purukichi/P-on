@@ -1,6 +1,7 @@
 //! 自動更新。Electron 版の src/main/updater.js と同じ流れにしている。
 //!
-//! 配信元は GitHub Releases の latest.json（tauri.conf.json の plugins.updater、作るのは scripts/tauri-release.mjs）。
+//! 配信元は GitHub Releases の latest.json（tauri.conf.json の plugins.updater）。
+//! Windows の分は scripts/tauri-build.mjs が書き、Mac の分は Actions（mac-pkg.yml）が書き足す。
 //!
 //! 流れ:
 //!   起動 -> 少し置いて確認 -> 裏でダウンロード（署名を確かめる）-> 出来たら再起動を促す
@@ -8,7 +9,7 @@
 //! 「あとで」を選んでも、次にアプリを閉じたときに入れる（Electron 版の autoInstallOnAppQuit と同じ）。
 
 use serde_json::{json, Value};
-use std::path::Path;
+
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -31,15 +32,29 @@ fn support() -> Result<(), &'static str> {
     if cfg!(debug_assertions) {
         return Err("Updates aren’t checked in development builds.");
     }
-    // インストール版は exe の横にアンインストーラがある。無ければ、持ち歩き用の exe として動いている
-    let installed = std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(Path::to_path_buf))
-        .is_some_and(|dir| dir.join("uninstall.exe").exists());
-    if !installed {
-        return Err("The portable version doesn’t update automatically. Please replace it with the new version manually.");
+    let exe = std::env::current_exe().ok();
+    #[cfg(target_os = "macos")]
+    {
+        // Mac は .app の中身を入れ替えて更新する。ダウンロードしたまま開いた .app は、
+        // OS が一時的な場所へ移して（App Translocation）動かすので入れ替えられない
+        let path = exe.as_deref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default();
+        if !path.contains(".app/Contents/MacOS/") || path.contains("/AppTranslocation/") {
+            return Err("Move PMP1 to the Applications folder to receive updates automatically.");
+        }
+        return Ok(());
     }
-    Ok(())
+    #[cfg(not(target_os = "macos"))]
+    {
+        // インストール版は exe の横にアンインストーラがある。無ければ、持ち歩き用の exe として動いている
+        let installed = exe
+            .as_deref()
+            .and_then(std::path::Path::parent)
+            .is_some_and(|dir| dir.join("uninstall.exe").exists());
+        if !installed {
+            return Err("The portable version doesn’t update automatically. Please replace it with the new version manually.");
+        }
+        Ok(())
+    }
 }
 
 /// バージョン情報のパネルに出す内容
@@ -155,18 +170,28 @@ fn prompt_restart(app: &AppHandle, version: &str) {
     if let Some(window) = crate::windows::visible_window(app) {
         dialog = dialog.parent(&window);
     }
-    dialog.show(|restart| {
-        if restart {
-            install(true);
+    let app = app.clone();
+    dialog.show(move |restart| {
+        if restart && install(true) {
+            // Windows はインストーラが起動し直してくれる。Mac は .app を入れ替えるだけなので、ここで起動し直す
+            #[cfg(target_os = "macos")]
+            app.restart();
         }
+        let _ = &app;
     });
 }
 
-/// 落としてある更新を入れる。Windows ではインストーラを起動して、そのままこのアプリを終える
-fn install(restart: bool) {
-    let Some((update, bytes)) = READY.lock().unwrap().take() else { return };
-    if let Err(error) = update.restart_after_install(restart).install(bytes) {
-        eprintln!("[updater] 更新を入れられませんでした: {error}");
+/// 落としてある更新を入れる。入れられたら true。
+/// Windows ではインストーラを起動して、そのままこのアプリを終える。Mac では .app の中身を入れ替える
+/// （書き込めない場所にあるときは、OS が管理者のパスワードを尋ねる）
+fn install(restart: bool) -> bool {
+    let Some((update, bytes)) = READY.lock().unwrap().take() else { return false };
+    match update.restart_after_install(restart).install(bytes) {
+        Ok(()) => true,
+        Err(error) => {
+            eprintln!("[updater] 更新を入れられませんでした: {error}");
+            false
+        }
     }
 }
 

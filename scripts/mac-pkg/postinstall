@@ -1,0 +1,8 @@
+#!/bin/sh
+# pkg で入れた PMP1.app は root の持ち物になる。
+# そのままだと自動更新のたびに管理者のパスワードを聞かれるので、いま Mac を使っている人の持ち物にしておく
+USER_NAME=$(/usr/bin/stat -f%Su /dev/console)
+if [ -n "$USER_NAME" ] && [ "$USER_NAME" != "root" ] && [ -d "$2/PMP1.app" ]; then
+  /usr/sbin/chown -R "$USER_NAME" "$2/PMP1.app"
+fi
+exit 0

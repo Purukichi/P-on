@@ -22,7 +22,7 @@
     ]
   },
   "bundle": {
-    "createUpdaterArtifacts": false,
+    "createUpdaterArtifacts": true,
     "macOS": {
       "signingIdentity": "-",
       "minimumSystemVersion": "11.0"
