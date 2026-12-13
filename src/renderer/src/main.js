@@ -5,7 +5,6 @@ import { AudioEngine } from './core/AudioEngine.js'
 import { Library } from './core/Library.js'
 import { LoudnessMode, LoudnessNormalizer } from './core/Loudness.js'
 import { PlayQueue, RepeatMode } from './core/PlayQueue.js'
-import { Theme } from './core/Theme.js'
 import { applyAppearance } from './core/Settings.js'
 import {
   CollectionType,
@@ -28,7 +27,6 @@ import { count } from './utils/plural.js'
 
 const root = document.querySelector('#app')
 
-const theme = new Theme()
 applyAppearance()
 const engine = new AudioEngine({ volume: 0.8 })
 const library = new Library()
@@ -1127,9 +1125,7 @@ function renderTheme() {
   const styles = getComputedStyle(document.documentElement)
   window.hamon.windows.setTitleBar({
     color: '#00000000',
-    symbolColor: toHex(styles.getPropertyValue('--color-text')),
-    // アクリルの明暗もアプリのテーマに揃える（暗いままだと背景が灰色に沈む）
-    theme: 'dark'
+    symbolColor: toHex(styles.getPropertyValue('--color-text'))
   })
 }
 
@@ -1200,7 +1196,6 @@ if (import.meta.env.DEV) {
     engine,
     library,
     queue,
-    theme,
     dropZones,
     get collections() {
       return collections

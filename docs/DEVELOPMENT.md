@@ -307,7 +307,6 @@ src/
         │   ├── AudioEngine.js <audio> のラッパ（再生制御）
         │   ├── Loudness.js    ラウドネスノーマライズの補正量
         │   ├── loudness-*.js  ラウドネスの測定（Worker）と測定結果の保存
-        │   ├── Theme.js       ライト / ナイトの切り替え
         │   └── Settings.js    本体の面の透け具合（固定値）
         ├── ui/                DOM 更新だけを担当
         │   ├── NowPlaying.js  ジャケット・曲情報・シーク・音量
@@ -372,7 +371,7 @@ JS が要素を掴むのに使っているのは **`data-el="..."` 属性だけ*
 構造を組み替えたりしても JS は壊れない。
 
 - 全体のトーンを変える → [theme.css](../src/renderer/src/styles/theme.css) の CSS 変数
-  （ライトが `:root`、ナイトが `[data-theme='night']`）
+  （配色はナイト 1 つだけで、すべて `:root` に置いてある）
 - 余白や寸法 → 同じく theme.css の `--page-gutter` / `--block-gap` / `--control-size`。
   ブロックごとに数値を散らかさず、この 3 つから引くようにしている
 - 個別パーツ → `styles/components/*.css`
@@ -406,8 +405,8 @@ JS が要素を掴むのに使っているのは **`data-el="..."` 属性だけ*
 ぼかしているのは Windows のアクリルで、その半径は OS が持っていてアプリからは指定できない。
 背後の文字がどれだけ隠れるかは `--surface-alpha` で決まる。
 
-アクリル自体の明暗はアプリのテーマに合わせて `nativeTheme.themeSource` を切り替えている
-（システムがダークのままだと、ライトテーマでも背景が灰色に沈むため）。
+アクリル自体の明暗は、配色がナイトだけなので `nativeTheme.themeSource` を常に dark にしている
+（OS がライトのままだと、アクリルが明るくなって配色と合わないため）。
 また Windows は非アクティブなウィンドウのアクリルを切ってしまうので、
 `blur` / `focus` で `setBackgroundMaterial('acrylic')` を貼り直して透過を維持している。
 

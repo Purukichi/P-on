@@ -268,13 +268,12 @@ function registerPlayerRelay() {
   })
   ipcMain.on(IPC.WINDOW_CLOSE, () => getMainWindow()?.close())
 
-  ipcMain.on(IPC.WINDOW_SET_TITLEBAR, (_event, { color, symbolColor, theme } = {}) => {
+  ipcMain.on(IPC.WINDOW_SET_TITLEBAR, () => {
     /*
      * Windows のアクリルは OS のダーク / ライト設定に従って濃さが変わる。
-     * システムがダークのままだと明るいテーマでも背景が灰色に沈むので、
-     * アプリのテーマに合わせてアクリル側の明暗も揃える。
+     * 配色はナイトだけなので、OS がライトでもアクリルは暗い側にそろえる。
      */
-    if (theme === 'light' || theme === 'dark') nativeTheme.themeSource = theme
+    nativeTheme.themeSource = 'dark'
     // 最小化 / 最大化 / 閉じるはページ側で描いているので、OS のタイトルバーの色は合わせなくてよい
   })
 }

@@ -9,7 +9,7 @@
   padding: 6px var(--space-3) 7px;
   border: none;
   border-radius: 0;
-  /* EBNE1 と同じ: ライトは墨の地に地の色の文字、ナイトは地を墨へ 12 % 寄せた面に墨の文字 */
+  /* EBNE1 と同じ: 地を墨へ 12 % 寄せた面に墨の文字 */
   background: var(--tip-bg);
   color: var(--tip-text);
   font-size: var(--font-size-m);

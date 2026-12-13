@@ -1,7 +1,5 @@
 /*
- * 配色はすべてここの変数で決まる。
- * 通常（ライト）は :root、ナイトモードは [data-theme='night'] を上書きするだけ。
- * Theme クラスが <html data-theme="..."> を書き換える。
+ * 配色はすべてここの変数で決まる。配色はナイト（EBNE1 のダーク）1 つだけで、切り替えは無い。
  *
  * PMP1 のデザイン。EBNE1 の「無垢」（v5、2026-12-04）と同じ規則で組んでいる
  * （../../../../EBNE1/src/ui.rs の mk_pal と mockup/MBC4_v5_muku.html）。
@@ -37,10 +35,10 @@
    */
   --surface-alpha: 0.55;
   /*
-   * 地（EBNE1 ライト #EEEFF2）と墨（#141414）。面と線は墨の半透明にして、どの壁紙の上でも同じ濃さに見せる
+   * 地（EBNE1 ダーク #161715）と墨（#E7E8E4）。面と線は墨の半透明にして、どの壁紙の上でも同じ濃さに見せる
    */
-  --cell-rgb: 238 239 242;
-  --ink-rgb: 20 20 20;
+  --cell-rgb: 22 23 21;
+  --ink-rgb: 231 232 228;
 
   /* --- 面 --- */
   --color-bg: rgb(var(--cell-rgb) / calc(var(--surface-alpha) * 100%));
@@ -54,18 +52,18 @@
    * 文字の色は墨 1 色にそろえる（muted / faint も同じ色）。差は大きさと位置で付ける。
    * 入力欄の見本の文字（placeholder）と押せないボタンだけ、base.css で薄くしている
    */
-  --color-text: #141414;
+  --color-text: #e7e8e4;
   --color-text-muted: var(--color-text);
   --color-text-faint: var(--color-text);
 
   /* --- 墨の面（選ばれている・オンの所、決定ボタン） --- */
-  --color-ink: #141414;
-  --color-ink-contrast: #eeeff2;
+  --color-ink: #e7e8e4;
+  --color-ink-contrast: #161715;
 
   /* --- アクセント: 信号オレンジ。どの画面でもこの 1 色だけで、濃淡や半透明の派生は作らない --- */
   --color-accent: #ff4d0f;
   --color-accent-hover: var(--color-accent);
-  --color-accent-contrast: #141414;
+  --color-accent-contrast: #161715;
 
   /* スライダーの溝（EBNE1 の hair: 墨 30 % の線） */
   --color-track: rgb(var(--ink-rgb) / 30%);
@@ -75,21 +73,21 @@
   /*
    * --- 重なる面（メニュー・ダイアログ・ドロップ時の覆い・ミニの操作面） ---
    * 透かすと下の文字と重なって読めなくなるので、不透明な面を重ねる。
-   * 枠も影も付けず、地より 1 段明るい面（EBNE1 の surf2 に当たる）で下の面と分ける。
+   * 枠も影も付けず、地を墨へ 7 % 寄せた面（EBNE1 の surf2 より 1 段明るい）で下の面と分ける。
    */
-  --panel-bg: #f7f7f9;
+  --panel-bg: #242523;
   --panel-border: transparent;
   --panel-shadow: none;
   /* ドロップ時に画面全体へかぶせる面 */
-  --color-veil: #eeeff2;
+  --color-veil: #161715;
 
   /* --- メインUIの上に浮くもの（メニュー）の面 --- */
-  --glass-bg: #f7f7f9;
+  --glass-bg: #242523;
   --glass-border: transparent;
 
-  /* --- 吹き出し（EBNE1 の tip_bg / tip_text）。ライトは墨の地に地の色の文字 --- */
-  --tip-bg: rgb(20 20 20 / 96%);
-  --tip-text: #eeeff2;
+  /* --- 吹き出し（EBNE1 の tip_bg / tip_text）。地を墨へ 12 % 寄せた面に墨の文字 --- */
+  --tip-bg: rgb(47 48 46 / 97%);
+  --tip-text: #e7e8e4;
 
   /*
    * --- 面と線 ---
@@ -197,32 +195,10 @@
    * 動きの速さ。どれも「速く動き出して、ゆっくり止まる」曲線にそろえる。
    *   fast  … ホバーや押したときの色・大きさ（以前の 130 ms は速すぎたので倍近くに）
    *   panel … カードが伸び縮みする、メニューが開くなど、面ごと動くもの
-   *   theme … 昼夜の切り替えで色が変わるもの
+   *   theme … 面の色が変わるもの（ジャケットの空き枠など）
    */
   --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
   --transition-fast: 240ms var(--ease-smooth);
   --transition-panel: 420ms var(--ease-smooth);
   --transition-theme: 360ms ease;
-}
-
-/* EBNE1 ダーク: 地 #161715、墨 #E7E8E4。灰色の文字はライトと同じ比で混ぜる */
-[data-theme='night'] {
-  --cell-rgb: 22 23 21;
-  --ink-rgb: 231 232 228;
-
-  --color-text: #e7e8e4;
-
-  --color-ink: #e7e8e4;
-  --color-ink-contrast: #161715;
-  --color-accent-contrast: #161715;
-
-  /* 地を墨へ 7 % 寄せた面（EBNE1 の surf2 より 1 段明るく、透けた本体の上でも見分けられる） */
-  --panel-bg: #242523;
-  --color-veil: #161715;
-
-  --glass-bg: #242523;
-
-  /* 吹き出しは地を墨へ 12 % 寄せた面に墨の文字 */
-  --tip-bg: rgb(47 48 46 / 97%);
-  --tip-text: #e7e8e4;
 }

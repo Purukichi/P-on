@@ -249,7 +249,6 @@
       const state = {
         values: Object.fromEntries(KNOBS.map((k) => [k.key, saved.values?.[k.key] ?? k.base])),
         size: saved.size ?? [1280, 800],
-        night: saved.night ?? false,
         guides: saved.guides ?? false,
         list: saved.list ?? true,
         wall: saved.wall ?? 0,
@@ -442,7 +441,6 @@
         loadFontInto(doc, state.latin)
         loadFontInto(doc, state.japanese)
         root.style.setProperty('--font-sans', `'${state.latin}', '${state.japanese}', ${FONT_TAIL}`)
-        root.dataset.theme = 'night'
         let style = doc.getElementById('tuner-style')
         if (!style) {
           style = doc.createElement('style')
