@@ -413,6 +413,11 @@ engine.on('state-change', () => publishPlayerState())
  * メインの窓は隠されても document.hidden が変わらないので、main プロセスからの知らせで判断する。
  */
 let miniShown = false
+
+// 窓を動かしている間は、右上のカードのアイコンを引っ込める（CSS が data-window-moving を拾う）
+window.hamon.windows.onMoving?.((moving) => {
+  root.dataset.windowMoving = String(Boolean(moving))
+})
 window.hamon.windows.onMiniShown?.((shown) => {
   miniShown = Boolean(shown)
 })

@@ -142,6 +142,28 @@ export function createMainWindow() {
   })
   // 最大化を戻したときに、前の大きさが狭すぎた場合も直す
   mainWindow.on('unmaximize', () => fitMainWindow(mainWindow))
+
+  /*
+   * 窓を動かしている間だけ、ページへ知らせる（右上のカードのアイコンを引っ込めるため）。
+   * 'move' は動いている間ずっと来るので、来なくなって 250 ms たったら止まったとみなす
+   * （'moved' は macOS と Windows でしか来ないため、それだけには頼らない）
+   */
+  let moving = false
+  let moveTimer = null
+  const setMoving = (next) => {
+    if (next === moving || mainWindow.isDestroyed()) return
+    moving = next
+    mainWindow.webContents.send(IPC.WINDOW_MOVING, next)
+  }
+  mainWindow.on('move', () => {
+    setMoving(true)
+    clearTimeout(moveTimer)
+    moveTimer = setTimeout(() => setMoving(false), 250)
+  })
+  mainWindow.on('moved', () => {
+    clearTimeout(moveTimer)
+    setMoving(false)
+  })
   mainWindow.on('closed', () => {
     mainWindow = null
     getMiniWindow()?.destroy()

@@ -87,6 +87,12 @@ export const IPC = {
    * メインは隠されても document.hidden が変わらないので、ミニに再生位置を流すかどうかはこれで決める。
    */
   WINDOW_MINI_SHOWN: 'window:mini-shown',
+  /**
+   * メインウィンドウを動かし始めた（true） / 止めた（false）（main -> メイン）。
+   * OS が窓を動かしている間はページにポインタの出来事が届かず、:hover が残ったままになるので、
+   * 右上のカードのアイコンを引っ込めるのに使う
+   */
+  WINDOW_MOVING: 'window:moving',
   /** メインウィンドウの最小化 / 最大化（元に戻す） / 閉じる */
   WINDOW_MINIMIZE: 'window:minimize',
   WINDOW_TOGGLE_MAXIMIZE: 'window:toggle-maximize',

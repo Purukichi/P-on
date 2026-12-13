@@ -224,6 +224,8 @@ html:not([data-platform='mobile']) .cover__frame {
   height: 100%;
   max-width: none;
   outline-offset: -2px;
+  /* 枠線（ドロップ・ホバーの橙）がカードの角丸で切れないよう、枠もカードと同じ角丸にする */
+  border-radius: var(--card-radius);
 }
 
 html:not([data-platform='mobile']) .cover__album {
@@ -689,4 +691,15 @@ html:not([data-platform='mobile']) .app .shelf:not([data-expanded='true']) .shel
 
 html:not([data-platform='mobile']) .app .shelf .shelf__list {
   padding-bottom: 4px;
+}
+
+/*
+ * 窓を動かしている間は、:hover が残っていてもアイコンと窓のボタンを引っ込める
+ * （OS が窓を動かしている間はポインタの出来事が届かず、出たままになるため）
+ */
+html:not([data-platform='mobile']) .app[data-window-moving='true'] .topbar :is(.topbar__actions > *, .caption__button) {
+  opacity: 0;
+  transform: translateX(8px);
+  transition-duration: 160ms;
+  transition-delay: 0ms;
 }
