@@ -136,7 +136,7 @@ export class CollectionShelf extends Emitter {
     this.#el.shelfBody.addEventListener('scroll', () => this.#closeMenu())
 
     /*
-     * グリッドは縦に折り返さず、横へ並べ続ける。
+     * グリッドは（広げていないときは）縦に折り返さず、横へ並べ続ける。
      * ホイールは既定では縦にしか効かないので、回した分を横送りに振り替える。
      * 位置をその場で書き換えると一瞬で飛んで手応えが無いので、#glide が追いかける。
      */
@@ -144,6 +144,8 @@ export class CollectionShelf extends Emitter {
       'wheel',
       (event) => {
         if (this.#view !== 'grid') return
+        // 「もっと見る」で広げたときは縦に折り返して並ぶので、ホイールは既定どおり縦に効かせる
+        if (this.#shelf.dataset.expanded === 'true') return
         // Shift + ホイールは既定で横に流れるので、そのまま任せる
         if (event.shiftKey || event.deltaY === 0) return
         event.preventDefault()
