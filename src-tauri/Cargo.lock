@@ -2535,7 +2535,7 @@ dependencies = [
 
 [[package]]
 name = "pmp1"
-version = "2.1.10"
+version = "2.1.11"
 dependencies = [
  "chrono",
  "dirs 5.0.1",
