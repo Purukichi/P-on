@@ -1167,8 +1167,38 @@ library.on('error', (error) => setStatus(error.message, { tone: 'error' }))
 
 // ---- 起動 ----------------------------------------------------------------
 
+/*
+ * 起動の幕を下ろして画面を出す（styles/components/boot.css）。
+ * 字と、いま見えている所のジャケットがそろうのを待つ（ただし 1.5 秒まで）。
+ * 幕が一瞬だけ光って消えるとかえって気になるので、ページが開いてから 0.45 秒は出しておく
+ */
+async function revealApp() {
+  const html = document.documentElement
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+  const visible = (el) => {
+    const rect = el.getBoundingClientRect()
+    return rect.width > 0 && rect.bottom > 0 && rect.right > 0 && rect.top < innerHeight && rect.left < innerWidth
+  }
+  const pending = [...root.querySelectorAll('img')]
+    .filter((img) => img.getAttribute('src') && !img.complete && visible(img))
+    .map((img) => new Promise((resolve) => {
+      img.addEventListener('load', resolve, { once: true })
+      img.addEventListener('error', resolve, { once: true })
+    }))
+  await Promise.race([Promise.all([document.fonts.ready, ...pending]), wait(1500)])
+  const elapsed = performance.now()
+  if (elapsed < 450) await wait(450 - elapsed)
+  await new Promise((resolve) => requestAnimationFrame(resolve))
+  html.dataset.boot = 'ready'
+  // いちばん遅いカード（80 + 4 × 50 ms 待って 560 ms）が出終わってから動きを外す
+  setTimeout(() => {
+    html.dataset.boot = 'done'
+  }, 1000)
+}
+
 await library.load()
 render()
+revealApp()
 
 // 「プログラムから開く」で起動されたときは、その曲をすぐ鳴らす
 openPendingFiles()

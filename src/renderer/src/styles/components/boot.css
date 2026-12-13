@@ -1,0 +1,151 @@
+/*
+ * ---- 起動の幕 ----
+ * ページが読み込まれてから、ライブラリと見えている所のジャケットがそろうまでの間に出す。
+ * 窓の地（アクリル）の上に、P のマークと細い線の読み込み表示だけを置く。
+ * そろったら幕を消し、カードを左から順に下から浮かせて出す（起動のときの 1 回だけの動き）。
+ *
+ * html[data-boot] の段階（main.js の revealApp が進める）:
+ *   loading … 幕を出し、画面本体は透明にしておく
+ *   ready   … 幕を消し、カードを順に出す
+ *   done    … 動きを外す（ふだんの表示。ここから先は何も上書きしない）
+ */
+
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.boot__inner {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  animation: boot-appear 320ms var(--ease-smooth) both;
+}
+
+.boot__mark {
+  height: 26px;
+}
+
+/* 細い線の上を、墨の短い線が行き来する（進み具合は分からないので、量ではなく「動いている」ことだけ示す） */
+.boot__line {
+  position: relative;
+  width: 56px;
+  height: 1px;
+  overflow: hidden;
+  background: var(--color-border);
+}
+
+.boot__line::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 16px;
+  background: var(--color-text);
+  animation: boot-sweep 900ms var(--ease-smooth) infinite alternate;
+}
+
+html[data-boot='ready'] .boot__inner {
+  animation: boot-leave 260ms var(--ease-smooth) both;
+}
+
+html[data-boot='done'] .boot {
+  display: none;
+}
+
+/* 読み込みの間は画面本体を隠す。万一そろったという知らせが来なくても、4 秒で出す */
+html[data-boot='loading'] .app {
+  opacity: 0;
+  animation: boot-failsafe 0ms 4s forwards;
+}
+
+html[data-boot='loading'] .boot {
+  animation: boot-failsafe-hide 0ms 4s forwards;
+}
+
+/*
+ * カードの出方。ジャケット → 右上のカード → プレイヤー → 曲の一覧 → 棚 の順に 50 ms ずつずらす。
+ * fill-mode は backwards だけにして、動き終わったら元の見た目（各部品の opacity や transform）に戻す
+ */
+html[data-boot='ready'] .app :is(.cover, .topbar, .nowplaying, .tracklist, .shelf) {
+  animation: boot-rise 560ms var(--ease-smooth) backwards;
+  animation-delay: calc(80ms + var(--boot-order, 0) * 50ms);
+}
+
+html[data-boot='ready'] .app .cover { --boot-order: 0; animation-name: boot-settle; }
+html[data-boot='ready'] .app .topbar { --boot-order: 1; }
+html[data-boot='ready'] .app .nowplaying { --boot-order: 2; }
+html[data-boot='ready'] .app .tracklist { --boot-order: 3; }
+html[data-boot='ready'] .app .shelf { --boot-order: 4; }
+
+@keyframes boot-appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes boot-sweep {
+  from {
+    transform: translateX(-16px);
+  }
+  to {
+    transform: translateX(56px);
+  }
+}
+
+@keyframes boot-leave {
+  to {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes boot-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+/* ジャケットは大きいので、動かさずに少しだけ縮んだ所から広げる */
+@keyframes boot-settle {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+@keyframes boot-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes boot-failsafe-hide {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boot__line::before {
+    animation: none;
+    width: 100%;
+    opacity: 0.4;
+  }
+
+  html[data-boot='ready'] .app :is(.cover, .topbar, .nowplaying, .tracklist, .shelf) {
+    animation-name: boot-fade;
+    animation-duration: 200ms;
+    animation-delay: 0ms;
+  }
+}
+
+@keyframes boot-fade {
+  from {
+    opacity: 0;
+  }
+}

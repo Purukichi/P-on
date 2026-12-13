@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-boot="loading">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -10,6 +10,18 @@
     <title>PMP1</title>
   </head>
   <body>
+    <!-- 起動の幕。ライブラリと見えている所のジャケットがそろったら main.js が消す（styles/components/boot.css） -->
+    <div class="boot" aria-hidden="true">
+      <div class="boot__inner">
+        <svg class="mark boot__mark" viewBox="0 0 1052 1145">
+          <path
+            fill-rule="evenodd"
+            d="M0 526A526 526 0 1 1 263 981.53Q140 1019 52.92 1135.92A31 31 0 0 1 0 1114ZM247.5 610A361 361 0 1 0 969.5 610A361 361 0 1 0 247.5 610Z"
+          />
+        </svg>
+        <span class="boot__line"></span>
+      </div>
+    </div>
     <!--
       JS が参照するのは data-el 属性だけ。
       class は見た目のためだけに使っているので、自由に付け替えて構わない。
