@@ -297,8 +297,8 @@
   background: var(--frost);
   overflow: hidden;
   /* 再生中・選択中の印。offset ぶんは .shelf__list の padding が受け止める */
-  outline: 2px solid transparent;
-  outline-offset: 3px;
+  outline: 1px solid transparent;
+  outline-offset: 2px;
   transition:
     outline-color var(--transition-fast),
     transform var(--transition-fast);

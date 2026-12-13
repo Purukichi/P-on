@@ -151,36 +151,30 @@ html:not([data-platform='mobile']) .topbar .caption {
   margin-right: calc(var(--card-pad) * -1);
 }
 
-html:not([data-platform='mobile']) .topbar :is(.topbar__actions > *, .caption__button) {
+/*
+ * 右のアイコンと窓のボタンは、カードにポインタが乗ったときだけ出す。
+ * 1 つずつ時間差で出すとガタついて見えるので、アイコンの列と窓のボタンをそれぞれ 1 つのまとまりとして
+ * 同時に、透明度と横の位置だけで動かす（どちらも並べ直しが要らない）。
+ */
+html:not([data-platform='mobile']) .topbar :is(.topbar__actions, .caption) {
   opacity: 0;
-  transform: translateX(8px);
+  transform: translateX(6px);
   transition:
-    opacity 160ms var(--ease-smooth),
-    transform 160ms var(--ease-smooth),
-    background var(--transition-fast),
-    color var(--transition-fast);
+    opacity 220ms var(--ease-smooth),
+    transform 220ms var(--ease-smooth);
+  will-change: opacity, transform;
 }
 
 html:not([data-platform='mobile']) :is(.topbar:hover, .topbar:focus-within, .app:has([data-dragging='true']) .topbar)
-  :is(.topbar__actions > *, .caption__button) {
+  :is(.topbar__actions, .caption) {
   opacity: 1;
   transform: none;
-  transition-duration: 320ms;
-  transition-delay: calc(var(--i, 0) * 45ms);
+  transition-duration: 280ms;
 }
 
-html:not([data-platform='mobile']) .topbar .caption__button:nth-child(3) { --i: 0; }
-html:not([data-platform='mobile']) .topbar .caption__button:nth-child(2) { --i: 1; }
-html:not([data-platform='mobile']) .topbar .caption__button:nth-child(1) { --i: 2; }
-html:not([data-platform='mobile']) .topbar__actions > :nth-child(4) { --i: 3; }
-html:not([data-platform='mobile']) .topbar__actions > :nth-child(3) { --i: 4; }
-html:not([data-platform='mobile']) .topbar__actions > :nth-child(2) { --i: 5; }
-html:not([data-platform='mobile']) .topbar__actions > :nth-child(1) { --i: 6; }
-
 @media (prefers-reduced-motion: reduce) {
-  html:not([data-platform='mobile']) .topbar :is(.topbar__actions > *, .caption__button) {
+  html:not([data-platform='mobile']) .topbar :is(.topbar__actions, .caption) {
     transform: none;
-    transition-delay: 0ms !important;
   }
 }
 
@@ -435,12 +429,13 @@ html:not([data-platform='mobile']) .tracklist .track {
 /*
  * 「もっと見る」で広げたときは、ジャケットを横 4 つずつ左から右へ折り返して並べ、縦にたどる
  * （横 1 段のときの「列ごとに下へ積む」並びのままだと、縦 1 列になってしまうため）。
- * 4 つで幅いっぱいに割り、右端のジャケットが縦のスクロールバーの下で見切れないようにする
+ * ジャケットの大きさは畳んだときと同じ（--shelf-art）にそろえ、広げても大きさも文字も変わらないようにする
+ * （一辺は横 4.5 枚ぶんで決めてあるので、4 つ並べても右に縦のスクロールバーの入る余りが残る）
  */
 html:not([data-platform='mobile']) .app .shelf[data-expanded='true'][data-view='grid'] .shelf__list {
   grid-auto-flow: row;
   grid-template-rows: none;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(4, var(--shelf-art));
   grid-auto-columns: auto;
   width: auto;
 }
@@ -685,9 +680,8 @@ html:not([data-platform='mobile']) .app .shelf .shelf__list {
  * （OS が窓を動かしている間はポインタの出来事が届かず、:hover が残って出たままになるため、動きの知らせでも隠す）
  */
 html:not([data-platform='mobile']) :is(.app[data-window-moving='true'] .topbar, .topbar:has(.topbar__grip:hover))
-  :is(.topbar__actions > *, .caption__button) {
+  :is(.topbar__actions, .caption) {
   opacity: 0;
-  transform: translateX(8px);
+  transform: translateX(6px);
   transition-duration: 160ms;
-  transition-delay: 0ms;
 }

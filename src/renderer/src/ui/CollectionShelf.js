@@ -315,7 +315,7 @@ export class CollectionShelf extends Emitter {
    * そこで高さと並びは一度で切り替え、見た目だけを動かす（transform・clip-path・opacity は並べ直しが要らない）。
    *
    * - 棚: 下へずらして下端を切った所から元へ戻す。面の濃さも同じ動きの中で変える
-   * - ジャケット: 切り替える前の位置と大きさから、切り替えた後の位置へ動かす（見えているものだけ）
+   * - ジャケット: 切り替える前の位置から、切り替えた後の位置へ動かす（見えているものだけ。大きさは変えない）
    *
    * 閉じるときは広げたままの形で動かし、終わったところで並びを切り替える。
    */
@@ -385,7 +385,7 @@ export class CollectionShelf extends Emitter {
       frames[0].backgroundColor = from.background
       frames[1].backgroundColor = to.background
       animations.push(shelf.animate(frames, timing))
-      // ジャケットは、切り替える前の位置と大きさから今の位置へ。前は見えていなかったものは浮かび上がらせる
+      // ジャケットは、切り替える前の位置から今の位置へ。前は見えていなかったものは浮かび上がらせる
       for (const [card, end] of to.cards) {
         const start = from.cards.get(card)
         animations.push(
@@ -417,7 +417,7 @@ export class CollectionShelf extends Emitter {
 
   /**
    * 棚の位置・面の色と、いま見えているジャケットの位置（棚の左上から測る）を取る。
-   * @returns {{rect: DOMRect, background: string, cards: Map<Element, {x: number, y: number, width: number}>}}
+   * @returns {{rect: DOMRect, background: string, cards: Map<Element, {x: number, y: number}>}}
    */
   #measureShelf() {
     const rect = this.#shelf.getBoundingClientRect()
@@ -429,7 +429,7 @@ export class CollectionShelf extends Emitter {
       const cx = r.left + r.width / 2
       const cy = r.top + r.height / 2
       if (r.width === 0 || cx < body.left || cx > body.right || cy < body.top || cy > body.bottom) continue
-      cards.set(card, { x: r.left - rect.left, y: r.top - rect.top, width: r.width })
+      cards.set(card, { x: r.left - rect.left, y: r.top - rect.top })
     }
     return { rect, background: getComputedStyle(this.#shelf).backgroundColor, cards }
   }
@@ -1087,8 +1087,10 @@ function saveTypes(types) {
   }
 }
 
-/** ジャケットを b の位置から a の位置・大きさへ見せる transform（左上を基準に、縦横同じ倍率で） */
+/**
+ * ジャケットを b の位置から a の位置へ見せる transform。
+ * 位置だけを動かす（拡大縮小すると名前の文字まで伸び縮みして見えるため。大きさは開け閉めで変わらない）。
+ */
 function cardOffset(a, b) {
-  const scale = b.width > 0 ? a.width / b.width : 1
-  return `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${scale})`
+  return `translate(${a.x - b.x}px, ${a.y - b.y}px)`
 }
