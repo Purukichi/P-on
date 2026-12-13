@@ -21,7 +21,9 @@
  * EBNE1 と同じく Light は使わない（細字で差を付けず、色の 3 段で階層を作る）。
  */
 @import '@fontsource/figtree/400.css';
+@import '@fontsource/figtree/600.css';
 @import '@fontsource/noto-sans-jp/400.css';
+@import '@fontsource/noto-sans-jp/600.css';
 
 :root {
   /*
@@ -138,6 +140,8 @@
    * 既存の名前（2xs〜title）はこの 3 段に割り当ててある。
    */
   --font-size-s: 10px;
+  /* 曲名・アルバム名などの名前は SemiBold、アーティストや補足は Regular にして、太さで分ける */
+  --weight-title: 600;
   --font-size-m: 12px;
   --font-size-l: 22px;
   --font-size-2xs: var(--font-size-s);

@@ -73,10 +73,11 @@ html:not([data-platform='mobile']) .app {
   --shelf-art: calc((var(--right) - var(--card-pad) * 2 - var(--shelf-gap) * 4) / 4.5);
   /*
    * ライブラリのカードの高さ。ジャケット 1 段ぶん。
-   * 87 = 道具の列 24、その下の間 10、並びの上の余白 8、ジャケットの下の名前と補足 45。
+   * 97 = 道具の列 24、その下の間 10、並びの上の余白 8、ジャケットの下の名前と補足 45、
+   *      横のスクロールバー 6 とその上の間 4。
    *      これに上下の余白（カードの内側 × 2）を足す（並びの下の余白は 0 にして、下端もカードの内側にそろえる）
    */
-  --shelf-h: calc(var(--shelf-art) + 87px + var(--card-pad) * 2);
+  --shelf-h: calc(var(--shelf-art) + 97px + var(--card-pad) * 2);
 
   grid-template-columns: var(--side) minmax(0, 1fr);
   /*
@@ -659,4 +660,33 @@ html:not([data-platform='mobile']) .topbar:hover .topbar__grip {
 
 html[data-platform='mobile'] .topbar__grip {
   display: none;
+}
+
+/* ---- 名前と補足を太さで分ける ---- */
+html:not([data-platform='mobile']) .app :is(.nowplaying__title, .tracklist__title, .track__title, .card__name) {
+  font-weight: var(--weight-title);
+}
+
+/* 再生時間は小さく（10） */
+html:not([data-platform='mobile']) .nowplaying .seekbar__times {
+  font-size: var(--font-size-s);
+}
+
+/* 言語の切り替え（ENG / JP）は文字のボタンなので、アイコンの 28 の幅に縮めない */
+html:not([data-platform='mobile']) .app .viewswitch__button.settings__lang {
+  width: auto;
+  padding: 0 10px;
+}
+
+/*
+ * ライブラリの横のスクロールバー（高さ 6）は、曲が多いときだけ出て並びの下を 6 削り、
+ * ジャケットの下の名前と補足が見切れていた。いつも出す（溝は透明）ことにして、
+ * その分（6 + 間 4）をカードの高さに足しておく
+ */
+html:not([data-platform='mobile']) .app .shelf:not([data-expanded='true']) .shelf__body {
+  overflow-x: scroll;
+}
+
+html:not([data-platform='mobile']) .app .shelf .shelf__list {
+  padding-bottom: 4px;
 }
