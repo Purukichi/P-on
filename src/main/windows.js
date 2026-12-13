@@ -70,12 +70,42 @@ export function getMiniWindow() {
   return miniWindow && !miniWindow.isDestroyed() ? miniWindow : null
 }
 
+/*
+ * デスクトップの配置では、左のジャケットが「中身の高さいっぱいの正方形」になる。
+ * 窓の幅が足りないと正方形が幅で決まって縮み、ジャケットの下に空きが出るので、
+ * 幅は「高さ + MAIN_WIDTH_OVER_HEIGHT」以上に保つ（styles/layout.css の --side と同じ式）。
+ *   ジャケットの一辺 = 高さ − 上下の余白 8 × 2
+ *   幅 = 一辺 + 右の列 480 以上 + カードの間 8 × 3
+ *   → 幅 ≥ 高さ − 16 + 504 = 高さ + 488
+ * 上下と左右の余白（layout.css の --outer-y / --outer-x、今はどちらも 8）を変えたときは
+ * 488 + 2 ×（左右 − 上下）にする。
+ */
+const MAIN_WIDTH_OVER_HEIGHT = 488
+
+/** 窓の大きさを、ジャケットの下が空かない縦横に直す（直す必要が無ければ何もしない） */
+function fitMainWindow(win, { preferWidth = true } = {}) {
+  if (win.isDestroyed() || win.isMaximized() || win.isFullScreen()) return
+  const { x, y, width, height } = win.getBounds()
+  if (width >= height + MAIN_WIDTH_OVER_HEIGHT) return
+
+  const [minWidth, minHeight] = win.getMinimumSize()
+  if (preferWidth) {
+    // 高さを変えたときは、幅を広げて合わせる
+    win.setBounds({ x, y, width: height + MAIN_WIDTH_OVER_HEIGHT, height })
+  } else {
+    // 幅を狭めたときは、高さを縮めて合わせる
+    const next = Math.max(minHeight, width - MAIN_WIDTH_OVER_HEIGHT)
+    win.setBounds({ x, y, width: Math.max(minWidth, next + MAIN_WIDTH_OVER_HEIGHT), height: next })
+  }
+}
+
 export function createMainWindow() {
   mainWindow = new BrowserWindow({
-    width: 1240,
-    height: 820,
-    minWidth: 960,
-    minHeight: 660,
+    width: 1300,
+    height: 800,
+    // 最小のときもジャケットの下が空かない組み合わせ（1068 = 580 + 488）
+    minWidth: 1068,
+    minHeight: 580,
     show: false,
     icon: ICON(),
     // 本文の下からデスクトップが透けるよう、メインもアクリル素材にする
@@ -96,6 +126,22 @@ export function createMainWindow() {
 
   mainWindow.on('ready-to-show', () => mainWindow.show())
   keepBackdropAlive(mainWindow)
+
+  /*
+   * 手を離した時点で縦横を直す。ミニプレイヤーと同じく、ドラッグの最中（'will-resize'）には
+   * 触らない（Windows では掴んだ辺がカーソルに付いてこなくなるため）。
+   * 幅と高さのどちらを動かしたかは、直前の大きさと比べて決める。
+   */
+  let lastSize = mainWindow.getSize()
+  mainWindow.on('resized', () => {
+    if (mainWindow.isDestroyed()) return
+    const [width, height] = mainWindow.getSize()
+    const preferWidth = Math.abs(height - lastSize[1]) >= Math.abs(width - lastSize[0])
+    fitMainWindow(mainWindow, { preferWidth })
+    lastSize = mainWindow.getSize()
+  })
+  // 最大化を戻したときに、前の大きさが狭すぎた場合も直す
+  mainWindow.on('unmaximize', () => fitMainWindow(mainWindow))
   mainWindow.on('closed', () => {
     mainWindow = null
     getMiniWindow()?.destroy()

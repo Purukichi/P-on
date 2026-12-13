@@ -16,12 +16,14 @@
   background: transparent;
   cursor: pointer;
   transition:
-    background var(--transition-fast),
+    opacity var(--transition-fast),
     transform var(--transition-fast);
 }
 
+/* 四角い面は出さず、マークの濃さだけを変える */
 .brandmark:hover {
-  background: var(--frost);
+  background: transparent;
+  opacity: 0.8;
 }
 
 .brandmark:active {
@@ -73,6 +75,7 @@
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--font-size-s);
+  --tracking-here: var(--label-tracking);
   letter-spacing: var(--label-tracking);
   color: var(--color-text);
 }

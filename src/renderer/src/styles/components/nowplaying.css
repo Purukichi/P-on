@@ -16,7 +16,8 @@
 
 .nowplaying__meta,
 .nowplaying .seekbar,
-.nowplaying .transport {
+.nowplaying .transport,
+.nowplaying__sound {
   width: 100%;
   max-width: var(--np-measure);
 }
@@ -67,6 +68,7 @@
   max-width: 100%;
   font-family: var(--font-mono);
   font-size: var(--font-size-s);
+  --tracking-here: var(--label-tracking);
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   color: var(--color-text-faint);
@@ -76,5 +78,43 @@
 }
 
 .nowplaying__format[hidden] {
+  display: none;
+}
+
+/* 形式の印（デスクトップだけ）。重ねると WAV・44.1 kHz などが吹き出しで出る */
+.nowplaying__info {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: var(--inner-radius, 3px);
+  background: transparent;
+  color: var(--color-text);
+  opacity: 0.55;
+  cursor: help;
+  pointer-events: auto;
+  transition: opacity var(--transition-fast);
+}
+
+.nowplaying__info:hover,
+.nowplaying__info:focus-visible {
+  opacity: 1;
+}
+
+.nowplaying__info svg {
+  width: 16px;
+  height: 16px;
+}
+
+.nowplaying__info[hidden],
+html[data-platform='mobile'] .nowplaying__info {
+  display: none;
+}
+
+/* 音量の段。スマホでは中身を上部バーに置くので空になる */
+.nowplaying__sound:empty {
   display: none;
 }

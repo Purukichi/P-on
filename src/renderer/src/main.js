@@ -36,6 +36,26 @@ const queue = new PlayQueue()
 const loudness = new LoudnessNormalizer(engine)
 
 const nowPlaying = new NowPlaying(root, { engine }).mount()
+
+/*
+ * 音量とノーマライズの置き場所。
+ * デスクトップでは上部バーをやめたので、プレイヤーのカードの下の段（np-sound）に置く。
+ * スマホは今までどおり上部バー。要素そのものを動かすので、付いている操作はそのまま効く。
+ */
+function placeSoundControls() {
+  const desktop = document.documentElement.dataset.platform !== 'mobile'
+  const nodes = [root.querySelector('.volume'), pick(root, 'loudness'), pick(root, 'loudness-note')]
+  if (desktop) {
+    pick(root, 'np-sound').append(...nodes)
+  } else {
+    root.querySelector('.topbar__spacer').before(...nodes)
+  }
+}
+placeSoundControls()
+new MutationObserver(placeSoundControls).observe(document.documentElement, {
+  attributes: true,
+  attributeFilter: ['data-platform']
+})
 const trackList = new TrackList(root).mount()
 const shelf = new CollectionShelf(root).mount()
 const editor = new TrackEditor(root).mount()
@@ -415,13 +435,21 @@ queue.on('change', () => {
 
 // ---- 配線: ラウドネスノーマライズ -------------------------------------------
 
+/** ノーマライズを切り替えたときの知らせは、画面下の通知ではなくロゴ列のボタンの右に出す */
+let loudnessNoteTimer = 0
+function showLoudnessNote(message) {
+  const note = pick(root, 'loudness-note')
+  clearTimeout(loudnessNoteTimer)
+  note.textContent = message
+  note.dataset.visible = 'true'
+  loudnessNoteTimer = setTimeout(() => {
+    note.dataset.visible = 'false'
+  }, 3200)
+}
+
 nowPlaying.on('loudness', () => {
   const mode = loudness.toggle()
-  setStatus(
-    mode === LoudnessMode.SPOTIFY
-      ? 'Normalizing each track to −14 LUFS (whole albums are normalized as a unit)'
-      : 'Loudness normalization off'
-  )
+  showLoudnessNote(mode === LoudnessMode.SPOTIFY ? 'Normalizing to −14 LUFS' : 'Loudness normalization off')
 })
 
 /**
@@ -1088,18 +1116,15 @@ nowPlaying.on('album-cover-request', async () => {
 
 // ---- 配線: テーマ / キーボード --------------------------------------------
 
-const themeButton = pick(root, 'theme-toggle')
+/** 窓の地（アクリル）も暗い側にそろえる。配色はナイトだけなので、起動時に 1 度だけ伝える */
 function renderTheme() {
-  themeButton.setAttribute('aria-pressed', String(theme.isNight))
-  themeButton.dataset.tip = theme.isNight ? 'Switch to light mode' : 'Switch to night mode'
-
   // ボタン領域は透明にしてアクリルを透かし、記号の色だけ本文に合わせる
   const styles = getComputedStyle(document.documentElement)
   window.hamon.windows.setTitleBar({
     color: '#00000000',
     symbolColor: toHex(styles.getPropertyValue('--color-text')),
     // アクリルの明暗もアプリのテーマに揃える（暗いままだと背景が灰色に沈む）
-    theme: theme.isNight ? 'dark' : 'light'
+    theme: 'dark'
   })
 }
 
@@ -1119,8 +1144,6 @@ function toHex(cssColor) {
 function expandShortHex(value) {
   return `#${[...value.slice(1)].map((c) => c + c).join('')}`
 }
-themeButton.addEventListener('click', () => theme.toggle())
-theme.on('change', renderTheme)
 renderTheme()
 
 window.addEventListener('keydown', (event) => {

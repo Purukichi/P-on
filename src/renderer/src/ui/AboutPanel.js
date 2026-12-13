@@ -54,11 +54,14 @@ export class AboutPanel {
      * 右にはみ出すなら左へ寄せるが、窓がパネルより狭いときに
      * 画面外へ飛ばないよう下限も押さえておく。
      */
-    const anchor = aboutOpen.getBoundingClientRect()
+    // デスクトップではマークの入ったカードの下に、カードの間だけ空けて出す（カードに食い込まないように）
+    const card = document.documentElement.dataset.platform === 'mobile' ? null : aboutOpen.closest('.topbar')
+    const anchor = (card ?? aboutOpen).getBoundingClientRect()
+    const gap = card ? parseFloat(getComputedStyle(card.parentElement).rowGap) || 8 : 6
     const box = about.getBoundingClientRect()
     const right = window.innerWidth - box.width - 8
     about.style.left = `${Math.max(8, Math.min(anchor.left, right))}px`
-    about.style.top = `${anchor.bottom + 6}px`
+    about.style.top = `${anchor.bottom + gap}px`
 
     const info = await this.api.app.info()
     aboutVersion.textContent = info.version

@@ -17,6 +17,7 @@
   color: var(--color-text-muted);
   font-family: var(--font-mono);
   font-size: var(--font-size-s);
+  --tracking-here: var(--label-tracking);
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   line-height: 1;
@@ -34,6 +35,8 @@
   width: 7px;
   height: 7px;
   flex: none;
+  /* 再生中の印やスライダーのつまみと同じく丸にする */
+  border-radius: 50%;
   background: var(--color-track);
   transition: background var(--transition-fast);
 }
@@ -57,4 +60,25 @@
   .loudness[data-state='pending'] .loudness__box {
     animation: none;
   }
+}
+
+/* 切り替えたときの知らせ。ボタンの右に数秒だけ出して、ゆっくり消す */
+.loudness__note {
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--font-size-s);
+  color: var(--color-text);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--transition-panel),
+    transform var(--transition-panel);
+  pointer-events: none;
+}
+
+.loudness__note[data-visible='true'] {
+  opacity: 0.7;
+  transform: none;
 }

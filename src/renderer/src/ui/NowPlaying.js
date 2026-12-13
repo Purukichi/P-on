@@ -45,6 +45,7 @@ export class NowPlaying extends Emitter {
       'np-title',
       'np-artist',
       'np-format',
+      'np-info',
       'seek',
       'current-time',
       'duration',
@@ -163,6 +164,8 @@ export class NowPlaying extends Emitter {
     const format = hasTrack ? track.formatSummary : ''
     this.#el.npFormat.textContent = format
     this.#el.npFormat.hidden = format.length === 0
+    this.#el.npInfo.dataset.tip = format
+    this.#el.npInfo.hidden = format.length === 0
 
     if (hasTrack && track.hasCover) {
       this.#el.coverImage.src = track.coverUrl

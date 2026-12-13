@@ -73,6 +73,7 @@
   font: inherit;
   font-family: var(--font-mono);
   font-size: var(--font-size-s);
+  --tracking-here: var(--label-tracking);
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   line-height: 1.6;
@@ -125,7 +126,8 @@
 }
 
 .tracklist__items::-webkit-scrollbar-thumb {
-  border-radius: 0;
+  /* つまみの両端は丸める（カードや部品の角丸にそろえる） */
+  border-radius: 999px;
   background: var(--color-border-strong);
 }
 
@@ -261,6 +263,7 @@
   height: 7px;
   margin-top: -3.5px;
   background: var(--color-accent);
+  border-radius: 50%;
 }
 
 .track__main {

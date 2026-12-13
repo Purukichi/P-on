@@ -13,6 +13,7 @@
   font: inherit;
   font-family: var(--font-mono);
   font-size: var(--font-size-s);
+  --tracking-here: var(--label-tracking);
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   line-height: 1.6;
@@ -113,15 +114,3 @@
   color: var(--color-text);
 }
 
-/* ナイトモードの切り替えに応じて太陽 / 月を出し分ける */
-.icon--sun {
-  display: none;
-}
-
-[data-theme='night'] .icon--moon {
-  display: none;
-}
-
-[data-theme='night'] .icon--sun {
-  display: block;
-}

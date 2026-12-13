@@ -56,6 +56,7 @@ textarea {
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--font-size-s);
+  --tracking-here: var(--label-tracking);
   letter-spacing: var(--label-tracking);
   text-transform: uppercase;
   line-height: 1;
@@ -156,4 +157,45 @@ body::before {
   .app[data-list='visible'] .stage {
     grid-template-columns: minmax(200px, 260px) var(--np-column) minmax(240px, 1fr);
   }
+}
+
+/*
+ * 書体は Figtree（欧文・数字）と Noto Sans JP（和文）の Regular だけを読み込んでいる。
+ * 見出しや強調の既定の太字（700）は、ない太さを機械的に太らせた字になるので、Regular にそろえる
+ */
+:is(h1, h2, h3, h4, h5, h6, strong, b, th) {
+  font-weight: 400;
+}
+
+/*
+ * ごく薄い（不透明度 1 %）ノイズの粒。平らな面の色の段（バンディング）を目立たなくし、紙のような手触りを足す。
+ * 画面全体に膜をかぶせるとジャケットの絵にも粒が乗るので、面（窓の地とカード）の背景にだけ敷く。
+ * 粒は SVG の feTurbulence で作った 160 px のタイル。濃さ 1 % は SVG の中（feFuncA の slope）で決めている。
+ */
+:root {
+  /*
+   * 今は敷かない（余白の調整モックで 0 % に決めた）。
+   * 戻すときは、下の none を消して url(...) を生かし、slope に濃さ（1 % なら 0.01）を入れる
+   */
+  --noise: none;
+  --noise-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 9 -4'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='0.01'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+body {
+  background-image: var(--noise);
+  background-size: 160px 160px;
+}
+
+/*
+ * 字間（theme.css の --tracking）。どの要素も自分の字の大きさに対して空けるよう、全要素に当てる。
+ * :where で詳しさを 0 にしてあるので、ラベルのように個別に字間を決めた所はそちらが勝つ。
+ * em は要素ごとの字の大きさで決まるので、受け継ぐのは値ではなく --tracking-here（式のまま渡る）にする
+ */
+body {
+  /* 中の要素へ受け継ぐ字間。ラベルの要素は自分の --tracking-here をラベルの字間に替える */
+  --tracking-here: var(--tracking);
+}
+
+:where(body, body *) {
+  letter-spacing: var(--tracking-here);
 }

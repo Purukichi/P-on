@@ -16,6 +16,12 @@ const EDGE = 8
  *
  * 面は右クリックメニューと同じ曇りガラス（theme.css の --glass-bg）。
  */
+/**
+ * 吹き出しを出す相手。ボタンの名前などはもう出さず、「i」の印（音源の情報）だけにする。
+ * ほかの部品の data-tip は残してあるが、吹き出しには使わない（名前は aria-label が持つ）。
+ */
+const TIP_TARGETS = '.track__info[data-tip], .nowplaying__info[data-tip]'
+
 export class Tooltip {
   #root
   #el
@@ -40,7 +46,7 @@ export class Tooltip {
     document.body.append(this.#el)
 
     this.#root.addEventListener('pointerover', (event) => {
-      const target = closestFrom(event.target, '[data-tip]')
+      const target = closestFrom(event.target, TIP_TARGETS)
       if (!target || target === this.#target) return
       this.#schedule(target)
     })
@@ -54,7 +60,7 @@ export class Tooltip {
 
     // キーボードでたどっているときは待たずに出す
     this.#root.addEventListener('focusin', (event) => {
-      const target = closestFrom(event.target, '[data-tip]')
+      const target = closestFrom(event.target, TIP_TARGETS)
       if (target) this.#show(target)
     })
     this.#root.addEventListener('focusout', () => this.#hide())

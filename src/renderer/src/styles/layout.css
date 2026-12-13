@@ -2,14 +2,19 @@
  * デスクトップ（Windows / Mac）の配置「カードで区切る」。
  * 余白の調整モック（src/renderer/dev/spacing-tuner.html）で決めた形。
  *
- *   ┌──────────── 上部バー（ロゴ列） ────────────┐
- *   │┌──────────────┐ ┌─ プレイヤー ─────────┐│
+ *   ┌────────────────────────────────────────┐
+ *   │┌──────────────┐ ┌─ P ・ ＋ ・ 各アイコン ┐│
+ *   ││              │ ┌─ プレイヤー・音量 ───┐│
+ *   ││  ジャケット   │ └──────────────────────┘│
+ *   ││  （正方形）   │ ┌─ 曲のリスト ─────────┐│
  *   ││              │ └──────────────────────┘│
- *   ││  ジャケット   │ ┌─ 曲のリスト ─────────┐│
- *   ││  （正方形）   │ └──────────────────────┘│
  *   ││              │ ┌─ ライブラリ ─────────┐│
  *   │└──────────────┘ └──────────────────────┘│
  *   └────────────────────────────────────────┘
+ *
+ * 窓の幅いっぱいのロゴ列は置かない。ロゴと道具のアイコンは右の列のいちばん上のカード
+ * （.topbar をカードにしたもの）にまとめ、このカードを窓のドラッグにも使う。
+ * 最小化 / 最大化 / 閉じるは、このカードにポインタを乗せたときだけ右端に出す。
  *
  * カードの間からは窓の地（アクリル）が透けて見え、それが区切りになる。線は引かない。
  * 中段の .stage は display: contents で外し、ジャケット・プレイヤー・リスト・棚を
@@ -24,57 +29,168 @@
 html:not([data-platform='mobile']) .app {
   /* カード同士と、窓の縁との間 */
   --card-gap: 8px;
+  /*
+   * 窓の縁から UI 全体までの余白。横（左右）と縦（上下）を別々に決める。
+   * 余白の調整モックの「UI の周囲（横）」「UI の周囲（縦）」で動かせる。
+   * 変えたら src/main/windows.js の MAIN_WIDTH_OVER_HEIGHT（488 + 2 ×（横 − 縦））も直す
+   */
+  --outer-x: 11px;
+  --outer-y: 11px;
   /* カードとジャケットの角。カードの中の部品はこの半分 */
-  --card-radius: 6px;
-  --inner-radius: 3px;
+  --card-radius: 8px;
+  --inner-radius: 4px;
+  /*
+   * カードの内側の余白（上下左右とも同じ）。どのカードも、中身の端をこの線にそろえる。
+   * 余白の調整モックの「カードの内側」で 1 本にまとめて動かせる
+   * （行の面やジャケットの選択枠のように縁から少しはみ出すものは、その分だけ外側に置く）
+   */
+  --card-pad: 16px;
+  /* 部品の決まり: 道具の列の部品は高さ 24・アイコン 14、再生の操作だけ 32（再生は 40）・アイコン 18（22） */
+  --control-h: 24px;
+  --control-icon: 14px;
   /* カードの面。窓の地（半透明）より濃くして、間の透けと見分けられるようにする */
   --card-bg: rgb(var(--cell-rgb) / 82%);
   /* プレイヤーのカードの高さ（曲名・補足・シークバー・操作の 1 揃い） */
-  --np-h: 256px;
+  --np-h: calc(130px + var(--card-pad) * 2);
+  /* いちばん上のカード（ロゴと道具のアイコン）の高さ */
+  --bar-h: 40px;
   /*
-   * ジャケットの一辺。上部バーの下から窓の下端までの高さいっぱいにして、右のカードの列と
-   * 上下の端をそろえる。ただし右の列には最低 480 px を残す（狭い窓では、ジャケットの下が空く）
+   * ジャケットの一辺。窓の上下の余白を除いた高さいっぱいにして、右のカードの列と
+   * 上下の端をそろえる。ただし右の列には最低 480 px を残す
+   * （窓の幅は src/main/windows.js が「高さ + 488」以上に保つので、ふだんは高さで決まる）
    */
   --side: min(
-    calc(100vh - var(--titlebar-height) - var(--card-gap) * 2),
-    calc(100vw - var(--card-gap) * 3 - 480px)
+    calc(100vh - var(--outer-y) * 2),
+    calc(100vw - var(--outer-x) * 2 - var(--card-gap) - 480px)
   );
   /* 右の列の幅 */
-  --right: calc(100vw - var(--side) - var(--card-gap) * 3);
+  --right: calc(100vw - var(--side) - var(--outer-x) * 2 - var(--card-gap));
   /*
    * ライブラリのジャケットの一辺。カードの中に横 4.5 枚が見える大きさ
-   * （カードの左右の余白 16 × 2 と、並びの左右の余白 8 × 2 を引き、間 12 × 4 を引いて 4.5 で割る）
+   * （中身の幅 = 右の列 − 左右の余白 16 × 2。そこから間 12 × 4 を引いて 4.5 で割る）
    */
   --shelf-gap: 12px;
-  --shelf-art: calc((var(--right) - 48px - var(--shelf-gap) * 4) / 4.5);
+  --shelf-art: calc((var(--right) - var(--card-pad) * 2 - var(--shelf-gap) * 4) / 4.5);
   /*
    * ライブラリのカードの高さ。ジャケット 1 段ぶん。
-   * 130 = 上下の余白 12 + 10、道具の列 26、その下の間 10、並びの上下の余白 8 + 18、
-   *       ジャケットの下の名前と補足 45 と、端数の 1
+   * 87 = 道具の列 24、その下の間 10、並びの上の余白 8、ジャケットの下の名前と補足 45。
+   *      これに上下の余白（カードの内側 × 2）を足す（並びの下の余白は 0 にして、下端もカードの内側にそろえる）
    */
-  --shelf-h: calc(var(--shelf-art) + 130px);
+  --shelf-h: calc(var(--shelf-art) + 87px + var(--card-pad) * 2);
 
   grid-template-columns: var(--side) minmax(0, 1fr);
-  grid-template-rows: var(--titlebar-height) var(--np-h) minmax(0, 1fr) var(--shelf-h);
+  /*
+   * 右の列の高さは、ジャケットの一辺とぴったり同じにする（曲のリストの段が残りを受け持つ）。
+   * 窓が横に狭くてジャケットが幅で決まるときも、両方の列の下端がそろう。
+   * 余った高さは上下に等分して、全体を窓の中央に置く
+   */
+  grid-template-rows:
+    var(--bar-h)
+    var(--np-h)
+    calc(var(--side) - var(--bar-h) - var(--np-h) - var(--shelf-h) - var(--card-gap) * 3)
+    var(--shelf-h);
+  align-content: center;
   gap: var(--card-gap);
-  padding: 0 var(--card-gap) var(--card-gap);
+  padding: var(--outer-y) var(--outer-x);
 }
 
 /* カードの間に窓の地が見えるよう、本文の地は薄くする（カードの面で濃さを持つ） */
 html:not([data-platform='mobile']) body {
-  background: rgb(var(--cell-rgb) / 25%);
+  background-color: rgb(var(--cell-rgb) / 25%);
+}
+
+/* ---- 右上: ロゴと道具のアイコンのカード ---- */
+
+html:not([data-platform='mobile']) .topbar {
+  grid-column: 2;
+  grid-row: 1;
+  height: auto;
+  gap: 2px;
+  padding: 0 var(--card-pad);
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  overflow: hidden;
+}
+
+html:not([data-platform='mobile']) .topbar .brandmark {
+  margin: 0 auto 0 0;
+}
+
+html:not([data-platform='mobile']) .topbar__spacer {
+  display: none;
+}
+
+html:not([data-platform='mobile']) .topbar__actions {
+  margin-right: 0;
+}
+
+/* 「曲を追加」は ＋ の印だけにして、ほかのアイコンと同じ 24 px の四角にそろえる */
+html:not([data-platform='mobile']) .topbar .topbar__add {
+  /* 文字のボタンの作り（行の高さ 16 の箱）のままだと印が上へずれるので、四角の中央に置く */
+  display: grid;
+  place-items: center;
+  width: 24px;
+  padding: 0;
+}
+
+html:not([data-platform='mobile']) .topbar__add-label {
+  display: none;
 }
 
 /*
- * ロゴ列は、窓の上端からカードの上端までの帯（ロゴ列の高さ + カードの間）の上下中央にそろえる。
- * グリッドの 1 行目は 28 のままにして、帯の箱だけを下のカードとの間まで伸ばす
- * （最小化 / 最大化 / 閉じるのホバーの四角も、この帯いっぱいに塗られる）
+ * P のマーク以外（道具のアイコンと、最小化 / 最大化 / 閉じる）は、ふだんは隠しておき、
+ * カードにポインタを乗せたとき（キーボードで中に入ったとき、曲をドラッグしているときも）だけ出す。
+ * 場所は常に取っておくので、出るときに並びがずれない。右端（閉じる）から 1 つずつ順に、右から滑り込ませ、
+ * 離したときはまとめて静かに消す。
  */
-html:not([data-platform='mobile']) .topbar {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  align-self: start;
-  height: calc(var(--titlebar-height) + var(--card-gap));
+html:not([data-platform='mobile']) .topbar .caption {
+  width: 108px;
+  margin-left: 4px;
+  /* 右端はカードの縁まで（閉じるの面を角いっぱいに塗るため、余白の外へ出す） */
+  margin-right: calc(var(--card-pad) * -1);
+}
+
+html:not([data-platform='mobile']) .topbar :is(.topbar__actions > *, .caption__button) {
+  opacity: 0;
+  transform: translateX(8px);
+  transition:
+    opacity 160ms var(--ease-smooth),
+    transform 160ms var(--ease-smooth),
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+html:not([data-platform='mobile']) :is(.topbar:hover, .topbar:focus-within, .app:has([data-dragging='true']) .topbar)
+  :is(.topbar__actions > *, .caption__button) {
+  opacity: 1;
+  transform: none;
+  transition-duration: 320ms;
+  transition-delay: calc(var(--i, 0) * 45ms);
+}
+
+html:not([data-platform='mobile']) .topbar .caption__button:nth-child(3) { --i: 0; }
+html:not([data-platform='mobile']) .topbar .caption__button:nth-child(2) { --i: 1; }
+html:not([data-platform='mobile']) .topbar .caption__button:nth-child(1) { --i: 2; }
+html:not([data-platform='mobile']) .topbar__actions > :nth-child(4) { --i: 3; }
+html:not([data-platform='mobile']) .topbar__actions > :nth-child(3) { --i: 4; }
+html:not([data-platform='mobile']) .topbar__actions > :nth-child(2) { --i: 5; }
+html:not([data-platform='mobile']) .topbar__actions > :nth-child(1) { --i: 6; }
+
+@media (prefers-reduced-motion: reduce) {
+  html:not([data-platform='mobile']) .topbar :is(.topbar__actions > *, .caption__button) {
+    transform: none;
+    transition-delay: 0ms !important;
+  }
+}
+
+html:not([data-platform='mobile']) .topbar .caption__button {
+  flex: 0 0 36px;
+}
+
+/* 閉じるは Windows と同じく赤で塗る */
+html:not([data-platform='mobile']) .topbar .caption__button[data-el='window-close']:hover {
+  background: #c42b1c;
+  color: #fff;
 }
 
 html:not([data-platform='mobile']) .stage {
@@ -86,7 +202,7 @@ html:not([data-platform='mobile']) .stage {
 html:not([data-platform='mobile']) .cover {
   position: relative;
   grid-column: 1;
-  grid-row: 2 / 5;
+  grid-row: 1 / 5;
   align-self: start;
   width: var(--side);
   height: var(--side);
@@ -96,7 +212,10 @@ html:not([data-platform='mobile']) .cover {
   overflow: hidden;
 }
 
-/* 絵は枠いっぱい。下半分を暗くして、重ねたアルバムの札を読めるようにする */
+/*
+ * 絵は枠いっぱいに、暗くせずそのまま出す。
+ * アルバム名の札は右のカードと曲のリストに同じ情報があるので、デスクトップでは出さない
+ */
 html:not([data-platform='mobile']) .cover__frame {
   position: absolute;
   inset: 0;
@@ -106,43 +225,8 @@ html:not([data-platform='mobile']) .cover__frame {
   outline-offset: -2px;
 }
 
-html:not([data-platform='mobile']) .cover__frame::after {
-  content: '';
-  position: absolute;
-  inset: 50% 0 0;
-  background: linear-gradient(to bottom, rgb(0 0 0 / 0%), rgb(0 0 0 / 55%));
-  pointer-events: none;
-}
-
-html:not([data-platform='mobile']) .cover__frame[data-empty='true']::after {
-  display: none;
-}
-
 html:not([data-platform='mobile']) .cover__album {
-  position: relative;
-  z-index: 1;
-  margin: 0 0 14px 14px;
-  padding-left: var(--space-2);
-  border-radius: var(--inner-radius);
-  color: #fff;
-}
-
-html:not([data-platform='mobile']) .cover__album:hover {
-  background: rgb(255 255 255 / 12%);
-}
-
-html:not([data-platform='mobile']) .cover__album-art {
   display: none;
-}
-
-html:not([data-platform='mobile']) .cover__album-sub {
-  color: rgb(255 255 255 / 80%);
-}
-
-/* 絵が無いときは暗くしないので、札は普段の色 */
-html:not([data-platform='mobile']) .cover:has(.cover__frame[data-empty='true']) .cover__album,
-html:not([data-platform='mobile']) .cover:has(.cover__frame[data-empty='true']) .cover__album-sub {
-  color: var(--color-text);
 }
 
 /* ---- 右: カード ---- */
@@ -160,7 +244,58 @@ html:not([data-platform='mobile']) .shelf {
 html:not([data-platform='mobile']) .nowplaying {
   grid-row: 2;
   justify-content: flex-start;
-  padding: 16px 20px 18px;
+  gap: 6px;
+  padding: var(--card-pad);
+}
+
+/*
+ * プレイヤーのカードは詰めて組む。曲名は 18 px、補足との間を狭め、
+ * 操作のキーは 32 px（再生だけ 40 px）にして、シークバーのすぐ下に置く
+ */
+html:not([data-platform='mobile']) .nowplaying__meta {
+  gap: 0;
+}
+
+/* 形式の文字は右上の印に移したので出さない。印は曲名の行の右端に置く */
+html:not([data-platform='mobile']) .app .nowplaying__format {
+  display: none;
+}
+
+html:not([data-platform='mobile']) .nowplaying__meta {
+  position: relative;
+  padding-right: 32px;
+}
+
+html:not([data-platform='mobile']) .nowplaying__info {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+html:not([data-platform='mobile']) .nowplaying .seekbar {
+  gap: 2px;
+}
+
+html:not([data-platform='mobile']) .nowplaying .transport {
+  margin-top: 0;
+}
+
+html:not([data-platform='mobile']) .nowplaying .transport__button {
+  --key-size: 32px;
+}
+
+html:not([data-platform='mobile']) .nowplaying .transport__button .icon {
+  width: 18px;
+  height: 18px;
+}
+
+html:not([data-platform='mobile']) .nowplaying .transport__button--play {
+  --key-size: 40px;
+}
+
+html:not([data-platform='mobile']) .nowplaying .transport__button--play .icon {
+  width: 22px;
+  height: 22px;
 }
 
 html:not([data-platform='mobile']) .nowplaying__meta,
@@ -170,11 +305,7 @@ html:not([data-platform='mobile']) .nowplaying .transport {
 }
 
 html:not([data-platform='mobile']) .nowplaying__title {
-  font-size: var(--font-size-l);
-}
-
-html:not([data-platform='mobile']) .nowplaying__format {
-  margin-bottom: var(--space-3);
+  font-size: 18px;
 }
 
 html:not([data-platform='mobile']) .tracklist {
@@ -182,7 +313,16 @@ html:not([data-platform='mobile']) .tracklist {
 }
 
 html:not([data-platform='mobile']) .tracklist__head {
-  padding-top: 14px;
+  margin: 0 var(--card-pad);
+  /* 見出しの文字は行の箱の 2 下から始まるので、その分を引いて上の余白を他のカードとそろえる */
+  padding-top: calc(var(--card-pad) - 2px);
+}
+
+/* 曲の行は、面を縁から 12 に置き、中の番号と時間を 16 の線にそろえる（行の内側の余白 4） */
+html:not([data-platform='mobile']) .tracklist__items {
+  padding-left: calc(var(--card-pad) - 4px);
+  padding-right: calc(var(--card-pad) - 4px);
+  padding-bottom: calc(var(--card-pad) - 4px);
 }
 
 /*
@@ -196,7 +336,7 @@ html:not([data-platform='mobile']) .app .shelf {
   grid-row: 2 / 5;
   align-self: end;
   height: var(--shelf-h);
-  padding: 12px 16px 10px;
+  padding: var(--card-pad);
   gap: 10px;
   transition:
     height var(--transition-panel),
@@ -210,7 +350,7 @@ html:not([data-platform='mobile']) .app:not([data-list='visible']) .shelf {
 html:not([data-platform='mobile']) .app[data-shelf-expanded='true'] .shelf {
   height: 100%;
   /* 下のカードに重ねるので、透けて見えないよう面を濃くする */
-  background: rgb(var(--cell-rgb));
+  background-color: rgb(var(--cell-rgb));
 }
 
 html:not([data-platform='mobile']) .app .shelf .shelf__toolbar {
@@ -225,6 +365,22 @@ html:not([data-platform='mobile']) .app .shelf .shelf__body {
 }
 
 /* ジャケットは横 4.5 枚が見える大きさ */
+html:not([data-platform='mobile']) .app .shelf .search {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+/* 選んだジャケットの枠（外へ 2 はみ出す）が切れないよう、並びの箱を 4 外へ広げ、中を 4 戻す */
+html:not([data-platform='mobile']) .app .shelf .shelf__body {
+  margin: 0 -4px;
+}
+
+html:not([data-platform='mobile']) .app .shelf .shelf__list {
+  padding-left: 4px;
+  padding-right: 4px;
+  padding-bottom: 0;
+}
+
 html:not([data-platform='mobile']) .app .shelf[data-view='grid'] .shelf__list {
   grid-auto-columns: var(--shelf-art);
   gap: 16px var(--shelf-gap);
@@ -270,7 +426,7 @@ html:not([data-platform='mobile']) .viewswitch {
 
 /* 曲の行は左右に少し余白を取り、丸めた面がカードの縁に付かないようにする */
 html:not([data-platform='mobile']) .tracklist .track {
-  margin: 0 var(--space-2);
+  margin: 0;
 }
 
 /*
@@ -286,4 +442,189 @@ html:not([data-platform='mobile']) .app .shelf[data-expanded='true'][data-view='
 html:not([data-platform='mobile']) .app .shelf[data-expanded='true'][data-view='grid'] .shelf__body {
   overflow-x: hidden;
   overflow-y: auto;
+}
+
+/* ---- プレイヤーのカードの下の段: 音量とノーマライズ ---- */
+
+html:not([data-platform='mobile']) .nowplaying__sound {
+  display: flex;
+  max-width: none;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  height: 24px;
+}
+
+html:not([data-platform='mobile']) .nowplaying__sound .volume--inline {
+  width: auto;
+  flex: 0 1 220px;
+  min-width: 120px;
+}
+
+html:not([data-platform='mobile']) .nowplaying__sound .loudness {
+  flex: none;
+  order: 2;
+}
+
+html:not([data-platform='mobile']) .nowplaying__sound .loudness__note {
+  order: 1;
+  flex: 1 1 0;
+  text-align: right;
+}
+
+/*
+ * ---- 部品の決まり（デスクトップ） ----
+ * 道具の列に並ぶ部品は、文字のボタンもアイコンのボタンも入力欄も高さ 24 にそろえ、
+ * アイコンは 14 にする。角はカードの半分（5）。曲の行の「i」も、プレイヤーの「i」と同じ 24 の四角。
+ */
+html:not([data-platform='mobile']) .app :is(
+    .button--text,
+    .tracklist__edit,
+    .track__action,
+    .loudness,
+    .search
+  ) {
+  height: var(--control-h);
+  min-height: var(--control-h);
+}
+
+html:not([data-platform='mobile']) .app .viewswitch__button {
+  width: 28px;
+  height: var(--control-h);
+}
+
+html:not([data-platform='mobile']) .app :is(.viewswitch__button, .search, .iconbutton, .trashcan, .topbar__add) svg {
+  width: var(--control-icon);
+  height: var(--control-icon);
+}
+
+html:not([data-platform='mobile']) .app :is(.track__info, .nowplaying__info) {
+  width: var(--control-h);
+  height: var(--control-h);
+  border-radius: var(--inner-radius);
+}
+
+html:not([data-platform='mobile']) .app :is(.track__info, .nowplaying__info) svg {
+  width: 15px;
+  height: 15px;
+}
+
+html:not([data-platform='mobile']) .app :is(.track__info, .nowplaying__info):hover {
+  background: var(--frost);
+}
+
+/* 1 段のときは縦にたどらない（端数の 1 px で縦のスクロールが出ないように） */
+html:not([data-platform='mobile']) .app .shelf:not([data-expanded='true']) .shelf__body {
+  overflow-y: hidden;
+}
+
+/*
+ * ---- プレイヤーの下の段: 再生の操作・音量・ノーマライズを 1 列に ----
+ * 曲名とシークバーは 2 列にまたがり、その下の段の左に再生の操作、右に音量とノーマライズを並べる
+ */
+html:not([data-platform='mobile']) .nowplaying {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto auto;
+  /* 小さい窓で再生ボタンが縮んでも、下の段の下端は内側の余白の線にそろえる */
+  align-content: space-between;
+  column-gap: var(--space-4);
+}
+
+html:not([data-platform='mobile']) .nowplaying :is(.nowplaying__meta, .seekbar) {
+  grid-column: 1 / -1;
+}
+
+html:not([data-platform='mobile']) .nowplaying .transport {
+  grid-column: 1;
+  width: auto;
+  max-width: none;
+  justify-content: flex-start;
+  gap: 2px;
+}
+
+html:not([data-platform='mobile']) .nowplaying__sound {
+  position: relative;
+  grid-column: 2;
+  align-self: center;
+}
+
+html:not([data-platform='mobile']) .nowplaying__sound .volume--inline {
+  flex: 1 1 auto;
+  min-width: 80px;
+}
+
+/* 切り替えの知らせは、段に場所を取らず、ノーマライズの上に吹き出しで出す */
+html:not([data-platform='mobile']) .nowplaying__sound .loudness__note {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  flex: none;
+  padding: 4px 8px;
+  border-radius: var(--inner-radius);
+  background: rgb(var(--cell-rgb));
+  text-align: left;
+}
+
+html:not([data-platform='mobile']) .nowplaying__sound .loudness__note[data-visible='true'] {
+  opacity: 1;
+}
+
+/* カードの面にもノイズを敷く（ジャケットには敷かない） */
+html:not([data-platform='mobile']) :is(.topbar, .nowplaying, .tracklist, .shelf) {
+  background-image: var(--noise);
+  background-size: 160px 160px;
+}
+
+/*
+ * ---- ライブラリの道具の列 ----
+ * 「もっと見る」と「プレイリストを作る」は印だけの 24 の四角にする。
+ * 検索欄は虫眼鏡だけを常に出し、枠はカードにポインタを乗せたとき
+ * （キーボードで入ったとき、何か入力してあるときも）だけ出す。文字の透かしは出さない。
+ */
+html:not([data-platform='mobile']) .shelf__iconbutton {
+  display: grid;
+  place-items: center;
+  width: var(--control-h);
+  padding: 0;
+}
+
+html:not([data-platform='mobile']) .shelf__label {
+  display: none;
+}
+
+html:not([data-platform='mobile']) .shelf__icon {
+  width: var(--control-icon);
+  height: var(--control-icon);
+}
+
+html:not([data-platform='mobile']) .shelf[data-expanded='true'] .shelf__icon--more,
+html:not([data-platform='mobile']) .shelf:not([data-expanded='true']) .shelf__icon--less {
+  display: none;
+}
+
+html:not([data-platform='mobile']) .app .shelf .search {
+  height: var(--control-h);
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: var(--inner-radius);
+  transition: border-color var(--transition-fast);
+}
+
+html:not([data-platform='mobile']) .app .shelf .search:focus-within {
+  border-color: var(--color-text);
+}
+
+html:not([data-platform='mobile']) .app .shelf:is(:hover, :focus-within) .search,
+html:not([data-platform='mobile']) .app .shelf .search:has(.search__input:not(:placeholder-shown)) {
+  border-color: var(--hairline);
+}
+
+html:not([data-platform='mobile']) .app .shelf .search__input::placeholder {
+  color: transparent;
+}
+
+/* 入力中の枠は墨にする（ポインタを乗せたときの薄い枠より強く） */
+html:not([data-platform='mobile']) .app .shelf .search:focus-within {
+  border-color: var(--color-text);
 }

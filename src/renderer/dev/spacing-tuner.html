@@ -153,6 +153,14 @@
       </section>
 
       <section class="group">
+        <p class="group__name">書体（欧文）</p>
+        <div class="row" id="latin"></div>
+        <p class="group__name">書体（和文）</p>
+        <div class="row" id="japanese"></div>
+        <p class="note" id="fontNote"></p>
+      </section>
+
+      <section class="group">
         <p class="group__name">窓の大きさ</p>
         <div class="row" id="sizes"></div>
       </section>
@@ -160,7 +168,6 @@
       <section class="group">
         <p class="group__name">表示</p>
         <div class="row">
-          <button class="chip" type="button" id="theme" aria-pressed="false">ナイト</button>
           <button class="chip" type="button" id="guides" aria-pressed="false">カードの縁を示す</button>
           <button class="chip" type="button" id="list" aria-pressed="true">右のリスト</button>
         </div>
@@ -195,20 +202,48 @@
     <script type="module">
       /** 動かせる値。base は今のコード（theme.css / layout.css）の値 */
       const KNOBS = [
-        { key: '--card-gap', label: 'カードの間', hint: 'カード同士と、窓の縁との間', min: 2, max: 32, base: 8 },
-        { key: '--card-radius', label: '角丸', hint: 'カードとジャケットの角。カードの中の部品はこの半分', min: 0, max: 32, base: 6 },
-        { key: '--page-gutter', label: '区画の内側', hint: 'ロゴの列の左端など', min: 0, max: 32, base: 4 },
-        { key: '--titlebar-height', label: 'ロゴの列の高さ', hint: 'ロゴ・音量・窓のボタンが並ぶ行', min: 24, max: 56, base: 28 }
+        { key: '--outer-x', label: 'UI の周囲（横）', hint: '窓の左右の縁から UI までの余白', min: 0, max: 40, base: 11 },
+        { key: '--outer-y', label: 'UI の周囲（縦）', hint: '窓の上下の縁から UI までの余白', min: 0, max: 40, base: 11 },
+        { key: '--card-gap', label: 'カードの間', hint: 'カード同士の間', min: 2, max: 32, base: 8 },
+        { key: '--card-radius', label: '角丸', hint: 'カードとジャケットの角。カードの中の部品はこの半分', min: 0, max: 32, base: 8 },
+        { key: '--card-pad', label: 'カードの内側', hint: '各カードの縁から中身までの余白。上下左右をまとめて動かす', min: 4, max: 32, base: 16 },
+        { key: '--tracking', label: '字間', hint: '文字の間。字の大きさに対する割合（0.02 = 2 %）', min: 0, max: 0.12, step: 0.005, unit: 'em', base: 0.04 },
+        { key: 'noise', label: 'ノイズの濃さ', hint: '窓の地とカードに敷く粒の不透明度（%）', min: 0, max: 12, step: 0.5, unit: '%', base: 0 }
       ]
+
+      /*
+       * 書体の別案。欧文と和文を別々に選ぶ。どれも SIL OFL で、アプリに同梱できる。
+       * モックでは Google Fonts から読み込む（採用したらアプリには @fontsource で入れる）
+       */
+      const LATIN = [
+        { name: 'Figtree', note: '今。丸みのある幾何学系' },
+        { name: 'Instrument Sans', note: '細身で締まったグロテスク' },
+        { name: 'Geist', note: '端正で技術寄り' },
+        { name: 'IBM Plex Sans', note: '計器のような硬さ' },
+        { name: 'Manrope', note: '幾何学寄り。数字が整う' },
+        { name: 'Space Grotesk', note: '癖のある個性派' },
+        { name: 'DM Sans', note: '柔らかい幾何学' }
+      ]
+      const JAPANESE = [
+        { name: 'Noto Sans JP', note: '今。癖のない標準' },
+        { name: 'IBM Plex Sans JP', note: '硬めで欧文と揃う' },
+        { name: 'Zen Kaku Gothic New', note: '字面が小さく上品' },
+        { name: 'M PLUS 1', note: '明るく現代的' }
+      ]
+      const FONT_TAIL = "'Yu Gothic UI', 'Hiragino Sans', Meiryo, system-ui, sans-serif"
+
+      /** base.css の --noise と同じ粒。濃さ（feFuncA の slope）だけを変えて作る */
+      const noiseUrl = (percent) =>
+        `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 9 -4'/%3E%3CfeComponentTransfer%3E%3CfeFuncA type='linear' slope='${percent / 100}'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")`
       const SIZES = [
-        [1024, 700], [1280, 800], [1440, 900], [1920, 1080]
+        [1068, 580], [1300, 800], [1440, 900], [1920, 1080]
       ]
       const WALLS = [
         'linear-gradient(135deg, #5d7896, #d2a77a)',
         'linear-gradient(160deg, #1e2a3a, #4a3a2a)',
         'radial-gradient(circle at 30% 30%, #9db7a0, #33433a)'
       ]
-      const STORE = 'pmp1.spacing-tuner.v2'
+      const STORE = 'pmp1.spacing-tuner.v3'
 
       const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}')
       const state = {
@@ -217,7 +252,9 @@
         night: saved.night ?? false,
         guides: saved.guides ?? false,
         list: saved.list ?? true,
-        wall: saved.wall ?? 0
+        wall: saved.wall ?? 0,
+        latin: saved.latin ?? 'Figtree',
+        japanese: saved.japanese ?? 'Noto Sans JP'
       }
 
       const frame = document.getElementById('frame')
@@ -234,12 +271,14 @@
         wrap.innerHTML = `
           <div class="knob__head">
             <span><span class="knob__label">${k.label}</span><span class="knob__hint">${k.hint}</span></span>
-            <input class="knob__value" type="number" min="${k.min}" max="${k.max}" step="1" />
+            <input class="knob__value" type="number" min="${k.min}" max="${k.max}" step="${k.step ?? 1}" />
           </div>
-          <input type="range" min="${k.min}" max="${k.max}" step="1" aria-label="${k.label}" />`
+          <input type="range" min="${k.min}" max="${k.max}" step="${k.step ?? 1}" aria-label="${k.label}" />`
         const [num, range] = [wrap.querySelector('.knob__value'), wrap.querySelector('input[type=range]')]
         const set = (v) => {
-          v = Math.round(Number(v))
+          const step = k.step ?? 1
+          v = Math.round(Number(v) / step) * step
+          v = Number(v.toFixed(4))
           if (!Number.isFinite(v)) return
           state.values[k.key] = v
           apply()
@@ -248,6 +287,69 @@
         range.addEventListener('input', () => set(range.value))
         knobsEl.append(wrap)
         knobEls.set(k.key, { wrap, num, range, k })
+      }
+
+      // ---- 書体 ----
+      for (const [id, list, field] of [['latin', LATIN, 'latin'], ['japanese', JAPANESE, 'japanese']]) {
+        const el = document.getElementById(id)
+        for (const f of list) {
+          const b = document.createElement('button')
+          b.className = 'chip'
+          b.type = 'button'
+          b.textContent = f.name
+          b.dataset.font = f.name
+          b.style.fontFamily = `'${f.name}', sans-serif`
+          b.title = f.note
+          b.addEventListener('click', () => {
+            state[field] = f.name
+            apply()
+          })
+          el.append(b)
+        }
+      }
+      // パネルのボタンも、その書体で見えるように読み込む
+      const fontsHref = () =>
+        'https://fonts.googleapis.com/css2?' +
+        [...LATIN, ...JAPANESE].map((f) => `family=${f.name.replaceAll(' ', '+')}:wght@400`).join('&') +
+        '&display=swap'
+      {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = fontsHref()
+        document.head.append(link)
+      }
+
+      /*
+       * アプリの画面は CSP で外の書体を読めない（font-src 'self'）。
+       * そこでモック側で Google Fonts の字のデータを取ってきて、FontFace として中へ渡す。
+       * 和文は字の範囲ごとに 100 ほどのファイルに分かれているので、選んだときだけ読む
+       */
+      const fontCache = new Map()
+      async function fontFiles(family) {
+        if (!fontCache.has(family)) {
+          fontCache.set(family, (async () => {
+            const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${family.replaceAll(' ', '+')}:wght@400&display=swap`)).text()
+            const blocks = css.match(/@font-face\s*{[^}]*}/g) ?? []
+            return Promise.all(blocks.map(async (block) => {
+              const url = block.match(/src:\s*url\(([^)]+)\)/)?.[1]
+              const range = block.match(/unicode-range:\s*([^;]+);/)?.[1]
+              const data = await (await fetch(url)).arrayBuffer()
+              return { data, range }
+            }))
+          })())
+        }
+        return fontCache.get(family)
+      }
+      async function loadFontInto(doc, family) {
+        doc.__tunerFonts ??= new Set()
+        if (doc.__tunerFonts.has(family)) return
+        doc.__tunerFonts.add(family)
+        const win = doc.defaultView
+        for (const { data, range } of await fontFiles(family)) {
+          const face = new win.FontFace(family, data, { weight: '400', ...(range ? { unicodeRange: range } : {}) })
+          await face.load()
+          doc.fonts.add(face)
+        }
       }
 
       // ---- 窓の大きさ ----
@@ -264,7 +366,6 @@
         sizesEl.append(b)
       }
 
-      document.getElementById('theme').addEventListener('click', () => { state.night = !state.night; apply() })
       document.getElementById('guides').addEventListener('click', () => { state.guides = !state.guides; apply() })
       document.getElementById('list').addEventListener('click', () => { state.list = !state.list; apply() })
       document.querySelectorAll('[data-wall]').forEach((b) =>
@@ -272,6 +373,8 @@
       )
       document.getElementById('reset').addEventListener('click', () => {
         for (const k of KNOBS) state.values[k.key] = k.base
+        state.latin = 'Figtree'
+        state.japanese = 'Noto Sans JP'
         apply()
       })
       document.getElementById('copy').addEventListener('click', async (e) => {
@@ -303,7 +406,12 @@
         sizesEl.querySelectorAll('.chip').forEach((b, i) =>
           b.setAttribute('aria-pressed', String(SIZES[i][0] === state.size[0] && SIZES[i][1] === state.size[1]))
         )
-        document.getElementById('theme').setAttribute('aria-pressed', String(state.night))
+        document.querySelectorAll('#latin [data-font]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.font === state.latin)))
+        document.querySelectorAll('#japanese [data-font]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.font === state.japanese)))
+        document.getElementById('fontNote').textContent = [...LATIN, ...JAPANESE]
+          .filter((f) => f.name === state.latin || f.name === state.japanese)
+          .map((f) => `${f.name}: ${f.note}`)
+          .join(' ／ ')
         document.getElementById('guides').setAttribute('aria-pressed', String(state.guides))
         document.getElementById('list').setAttribute('aria-pressed', String(state.list))
         document.querySelectorAll('[data-wall]').forEach((b) =>
@@ -322,10 +430,19 @@
         const root = doc.documentElement
         // インラインの指定は、responsive.css の @media で上書きされる :root の値よりも強い
         for (const k of KNOBS) {
-          root.style.setProperty(k.key, `${state.values[k.key]}px`)
-          doc.getElementById('app')?.style.setProperty(k.key, `${state.values[k.key]}px`)
+          if (k.key === 'noise') {
+            root.style.setProperty('--noise', state.values.noise > 0 ? noiseUrl(state.values.noise) : 'none')
+            continue
+          }
+          const value = `${state.values[k.key]}${k.unit ?? 'px'}`
+          root.style.setProperty(k.key, value)
+          doc.getElementById('app')?.style.setProperty(k.key, value)
         }
-        root.dataset.theme = state.night ? 'night' : 'light'
+        // 書体: 選んだものを読み込み、欧文 → 和文 → 予備の順で並べる
+        loadFontInto(doc, state.latin)
+        loadFontInto(doc, state.japanese)
+        root.style.setProperty('--font-sans', `'${state.latin}', '${state.japanese}', ${FONT_TAIL}`)
+        root.dataset.theme = 'night'
         let style = doc.getElementById('tuner-style')
         if (!style) {
           style = doc.createElement('style')
@@ -409,8 +526,12 @@
       function describe() {
         const lines = KNOBS.map((k) => {
           const v = state.values[k.key]
-          return `${k.key}: ${v}px${v === k.base ? '' : `  （今 ${k.base}px）`}`
+          const unit = k.unit ?? 'px'
+          const name = k.key === 'noise' ? 'ノイズ' : k.key
+          return `${name}: ${v}${unit}${v === k.base ? '' : `  （今 ${k.base}${unit}）`}`
         })
+        lines.push(`欧文: ${state.latin}${state.latin === 'Figtree' ? '' : '  （今 Figtree）'}`)
+        lines.push(`和文: ${state.japanese}${state.japanese === 'Noto Sans JP' ? '' : '  （今 Noto Sans JP）'}`)
         return lines.join('\n') + `\n確かめた窓: ${state.size[0]} × ${state.size[1]}`
       }
 

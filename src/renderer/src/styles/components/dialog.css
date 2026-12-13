@@ -28,6 +28,7 @@
   margin: 0;
   font-family: var(--font-mono);
   font-size: var(--font-size-s);
+  --tracking-here: var(--label-tracking);
   letter-spacing: var(--label-tracking);
   color: var(--color-text);
 }

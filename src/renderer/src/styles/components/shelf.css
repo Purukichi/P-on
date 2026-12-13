@@ -193,7 +193,8 @@
 }
 
 .shelf__body::-webkit-scrollbar-thumb {
-  border-radius: 0;
+  /* つまみの両端は丸める（カードや部品の角丸にそろえる） */
+  border-radius: 999px;
   background: var(--color-border-strong);
 }
 
@@ -526,4 +527,9 @@
   flex: 1;
   font-size: var(--font-size-xs);
   color: var(--color-text-muted);
+}
+
+/* スマホは文字のボタンのまま（印はデスクトップのライブラリだけ） */
+html[data-platform='mobile'] .shelf__icon {
+  display: none;
 }

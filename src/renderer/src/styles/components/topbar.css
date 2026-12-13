@@ -159,3 +159,17 @@
   background: var(--color-danger);
   color: var(--color-accent-contrast);
 }
+
+/* スマホは「曲を追加」を文字で出す（＋ の印はデスクトップのカードだけ） */
+.topbar__add {
+  gap: 0;
+}
+
+html[data-platform='mobile'] .topbar__add-icon {
+  display: none;
+}
+
+.topbar__add-icon {
+  width: 14px;
+  height: 14px;
+}

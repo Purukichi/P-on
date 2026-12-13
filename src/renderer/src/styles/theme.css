@@ -100,8 +100,12 @@
   --frost-hi: rgb(var(--ink-rgb) / 10%);
   --hairline: rgb(var(--ink-rgb) / 30%);
   --outline: 0 0 0 0 transparent;
-  /* 大文字のラベル（ボタン・小見出し）の字間。EBNE1 と同じ 0.05 em（10 px で 0.5 px） */
-  --label-tracking: 0.05em;
+  /*
+   * 字間。本文はすべて --tracking だけ空ける（余白の調整モックの「字間」で動かせる）。
+   * 大文字のラベル（ボタン・小見出し）は、それに EBNE1 と同じ 0.05 em を足す
+   */
+  --tracking: 0.04em;
+  --label-tracking: calc(0.05em + var(--tracking));
 
   /* --- かたち。角はすべて立てる --- */
   --radius-sm: 0;

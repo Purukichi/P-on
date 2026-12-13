@@ -309,6 +309,7 @@ export class CollectionShelf extends Emitter {
     // 展開中はメインUIをコンパクトな 1 行に切り替える（CSS 側が拾う）
     this.#root.dataset.shelfExpanded = String(expanded)
     this.#el.shelfExpandLabel.textContent = expanded ? 'Show less' : 'Show more'
+    this.#el.shelfExpand.setAttribute('aria-label', expanded ? 'Show less' : 'Show more')
     this.#closeMenu()
 
     /*

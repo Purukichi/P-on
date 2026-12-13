@@ -26,6 +26,7 @@ const JA = {
   'Normalize': 'ノーマライズ',
   'Loudness normalization: off': 'ラウドネスノーマライズ: オフ',
   'Loudness normalization off': 'ラウドネスノーマライズをオフにしました',
+  'Normalizing to −14 LUFS': '−14 LUFS に揃えています',
   'Click to turn off': 'クリックでオフ',
   'Click to turn on': 'クリックでオン',
   'Add music': '曲を追加',
