@@ -97,7 +97,7 @@ html:not([data-platform='mobile']) .app {
 
 /* カードの間に窓の地が見えるよう、本文の地は薄くする（カードの面で濃さを持つ） */
 html:not([data-platform='mobile']) body {
-  background-color: rgb(var(--cell-rgb) / 25%);
+  background-color: rgb(var(--cell-rgb) / 20%);
 }
 
 /* ---- 右上: ロゴと道具のアイコンのカード ---- */
@@ -330,8 +330,9 @@ html:not([data-platform='mobile']) .tracklist__items {
 
 /*
  * ライブラリ。2〜4 行目にまたがって置き、下にそろえて高さだけを決める。
- * 普段は 1 段ぶん（--shelf-h）、リストを閉じているときはリストの場所まで、
- * 「もっと見る」のときはプレイヤーの上端まで伸びて、上の 2 枚に重なる。
+ * 普段は 1 段ぶん（--shelf-h）、リストを閉じているときと「もっと見る」のときは、
+ * 曲の一覧の上端（プレイヤーのすぐ下）まで伸びる。プレイヤーには重ねない。
+ * 「もっと見る」の開け閉めは高さを動かさず、CollectionShelf が見た目だけを動かす（毎コマ並べ直さないため）。
  */
 html:not([data-platform='mobile']) .app .shelf {
   position: relative;
@@ -346,12 +347,12 @@ html:not([data-platform='mobile']) .app .shelf {
     background var(--transition-theme);
 }
 
-html:not([data-platform='mobile']) .app:not([data-list='visible']) .shelf {
+html:not([data-platform='mobile']) .app:not([data-list='visible']) .shelf,
+html:not([data-platform='mobile']) .app[data-shelf-expanded='true'] .shelf {
   height: calc(100% - var(--np-h) - var(--card-gap));
 }
 
 html:not([data-platform='mobile']) .app[data-shelf-expanded='true'] .shelf {
-  height: 100%;
   /* 下のカードに重ねるので、透けて見えないよう面を濃くする */
   background-color: rgb(var(--cell-rgb));
 }

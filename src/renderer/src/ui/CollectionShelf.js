@@ -302,8 +302,64 @@ export class CollectionShelf extends Emitter {
     this.#el.shelfViewList.addEventListener('click', () => this.#setView('list'))
 
     this.#el.shelfExpand.addEventListener('click', () => {
-      this.#setExpanded(this.#shelf.dataset.expanded !== 'true')
+      this.#toggleExpanded(this.#shelf.dataset.expanded !== 'true')
     })
+  }
+
+  /** 開け閉めの動き（Web Animations）。動いている間は押し直しを受けない */
+  #expandAnimation = null
+
+  /*
+   * 「もっと見る」の開け閉めを動かす。
+   * 高さを少しずつ変えると、そのたびに中のジャケットを全部並べ直すので、ライブラリが大きいとかくつく。
+   * そこで高さは一度で切り替え、カードを下へずらして下端を切った所から元へ戻す見た目だけを動かす
+   * （transform と clip-path は並べ直しが要らない）。閉じるときは逆に動かしてから高さを切り替える。
+   */
+  #toggleExpanded(expanded) {
+    const shelf = this.#shelf
+    const animate =
+      document.documentElement.dataset.platform !== 'mobile' &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+      typeof shelf.animate === 'function'
+    if (this.#expandAnimation) return
+    if (!animate) {
+      this.#setExpanded(expanded)
+      return
+    }
+
+    // 高さの transition を切って、切り替えの前後の高さを測る
+    shelf.style.transition = 'none'
+    const before = shelf.getBoundingClientRect().height
+    this.#setExpanded(expanded)
+    const after = shelf.getBoundingClientRect().height
+    const shift = Math.abs(after - before)
+    if (shift < 1) {
+      shelf.style.transition = ''
+      return
+    }
+    const radius = getComputedStyle(shelf).borderTopLeftRadius
+    const lowered = { transform: `translateY(${shift}px)`, clipPath: `inset(0 0 ${shift}px 0 round ${radius})` }
+    const raised = { transform: 'translateY(0)', clipPath: `inset(0 0 0 0 round ${radius})` }
+    const timing = { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+
+    if (expanded) {
+      this.#expandAnimation = shelf.animate([lowered, raised], timing)
+    } else {
+      // 閉じるときは、広げたままの形で下げてから畳む
+      this.#setExpanded(true)
+      this.#expandAnimation = shelf.animate([raised, lowered], { ...timing, fill: 'forwards' })
+    }
+    const animation = this.#expandAnimation
+    animation.finished
+      .catch(() => {})
+      .then(() => {
+        if (!expanded) this.#setExpanded(false)
+        animation.cancel()
+        // 切り替えた高さを先に確定させてから transition を戻す（戻したあとに高さが滑らないように）
+        shelf.getBoundingClientRect()
+        shelf.style.transition = ''
+        this.#expandAnimation = null
+      })
   }
 
   #setExpanded(expanded) {
