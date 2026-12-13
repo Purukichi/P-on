@@ -91,6 +91,8 @@ export class PlayQueue extends Emitter {
   get hasNext() {
     if (this.#index < 0) return false
     if (this.#repeat === RepeatMode.ALL) return this.#tracks.length > 0
+    // シャッフル中は一巡したら組み直して続けるので、2曲以上あれば終わりにならない
+    if (this.#shuffle) return this.#tracks.length > 1
     return this.#positionInOrder() < this.#tracks.length - 1
   }
 
@@ -141,6 +143,8 @@ export class PlayQueue extends Emitter {
    */
   next() {
     if (!this.hasNext) return null
+    // シャッフル中に巡り順の最後まで来たら、新しい順に組み直して続ける
+    if (this.#shuffle && this.#positionInOrder() >= this.#tracks.length - 1) this.#reshuffle()
     this.#index = this.#step(1)
     this.#emit()
     return this.current
@@ -158,6 +162,8 @@ export class PlayQueue extends Emitter {
     const index = this.#tracks.findIndex((track) => track.id === trackId)
     if (index < 0) return null
     this.#index = index
+    // 選んだ曲から新しく巡り直す（途中から始めて残りが少なくならないように）
+    if (this.#shuffle) this.#reshuffle()
     this.#emit()
     return this.current
   }
