@@ -213,7 +213,7 @@ body {
 .mini__artist {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: var(--font-size-s);
+  font-size: calc(var(--font-size-s) - var(--artist-shrink));
   color: var(--color-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;

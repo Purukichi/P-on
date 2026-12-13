@@ -30,30 +30,118 @@ fn keep_backdrop_alive(window: &WebviewWindow, event: &WindowEvent) {
     }
 }
 
-/// 窓が後ろに回ったときもアクリルを効かせたままにする。
-/// Windows は「非アクティブ」と知らされた窓のアクリルを無地に落とすので、その知らせ（WM_NCACTIVATE）を
-/// 「アクティブのまま」に差し替えて渡す。Electron（Chromium）も枠なし窓で同じことをしていて、2.1.7 の見た目と揃う
-#[cfg(windows)]
-fn keep_looking_active(window: &WebviewWindow) {
-    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
-    use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
-    use windows_sys::Win32::UI::WindowsAndMessaging::WM_NCACTIVATE;
+/// 窓の手続きに割り込む 2 つの手直し（Windows だけ）。
+/// - 後ろに回ってもアクリルを効かせたままにする。Windows は「非アクティブ」と知らされた窓のアクリルを
+///   無地に落とすので、その知らせ（WM_NCACTIVATE）を「アクティブのまま」に差し替える（Electron も枠なし窓で同じ）
+/// - 縁を掴んで大きさを変えている間は縦横を直さず、手を離したとき（WM_EXITSIZEMOVE）に 1 回だけ直す。
+///   ドラッグ中に直すと、掴んだ辺と直した大きさが取り合って画面がかくつく（Electron 版も手を離してから直す）。
+///   ミニは掴んでいる間も正方形のまま広げる（WM_SIZING で四角を直す。Electron 版の setAspectRatio と同じ）
+#[derive(Clone, Copy, PartialEq)]
+enum Kind {
+    Main = 0,
+    Mini = 1,
+}
 
-    unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM, _: usize, _: usize) -> LRESULT {
-        let wparam = if msg == WM_NCACTIVATE { 1 } else { wparam };
+static SIZING: AtomicBool = AtomicBool::new(false);
+static APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+
+#[cfg(windows)]
+fn hook_window(window: &WebviewWindow, kind: Kind) {
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
+    use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        WMSZ_BOTTOM, WMSZ_BOTTOMLEFT, WMSZ_LEFT, WMSZ_RIGHT, WMSZ_TOP, WMSZ_TOPLEFT, WMSZ_TOPRIGHT, WM_ENTERSIZEMOVE,
+        WM_EXITSIZEMOVE, WM_NCACTIVATE, WM_SIZING,
+    };
+
+    unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM, _: usize, kind: usize) -> LRESULT {
+        match msg {
+            WM_NCACTIVATE => return unsafe { DefSubclassProc(hwnd, msg, 1, lparam) },
+            WM_ENTERSIZEMOVE => SIZING.store(true, Ordering::SeqCst),
+            WM_EXITSIZEMOVE => {
+                SIZING.store(false, Ordering::SeqCst);
+                if let Some(app) = APP.get() {
+                    let app = app.clone();
+                    let kind = if kind == Kind::Mini as usize { Kind::Mini } else { Kind::Main };
+                    let _ = app.clone().run_on_main_thread(move || match kind {
+                        Kind::Main => {
+                            if let Some(w) = main_window(&app) {
+                                refit_main(&w);
+                            }
+                        }
+                        Kind::Mini => {
+                            if let Some(w) = app.get_webview_window("mini") {
+                                refit_mini(&w);
+                            }
+                        }
+                    });
+                }
+            }
+            WM_SIZING if kind == Kind::Mini as usize => {
+                // 掴んだ辺や角に合わせて、反対側の辺を動かして正方形にする
+                let rect = unsafe { &mut *(lparam as *mut RECT) };
+                let (w, h) = (rect.right - rect.left, rect.bottom - rect.top);
+                let edge = wparam as u32;
+                let side = match edge {
+                    WMSZ_LEFT | WMSZ_RIGHT => w,
+                    WMSZ_TOP | WMSZ_BOTTOM => h,
+                    _ => w.max(h),
+                };
+                if matches!(edge, WMSZ_TOP | WMSZ_TOPLEFT | WMSZ_TOPRIGHT) {
+                    rect.top = rect.bottom - side;
+                } else {
+                    rect.bottom = rect.top + side;
+                }
+                if matches!(edge, WMSZ_LEFT | WMSZ_TOPLEFT | WMSZ_BOTTOMLEFT) {
+                    rect.left = rect.right - side;
+                } else {
+                    rect.right = rect.left + side;
+                }
+                return 1;
+            }
+            _ => {}
+        }
         unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) }
     }
 
+    let _ = APP.set(window.app_handle().clone());
     let Ok(hwnd) = window.hwnd() else { return };
     let hwnd = hwnd.0 as isize;
     // 窓の手続きの差し替えは、その窓を作ったスレッド（メイン）でしかできない
     let _ = window.run_on_main_thread(move || unsafe {
-        SetWindowSubclass(hwnd as HWND, Some(proc), 1, 0);
+        SetWindowSubclass(hwnd as HWND, Some(proc), 1, kind as usize);
     });
 }
 
 #[cfg(not(windows))]
-fn keep_looking_active(_window: &WebviewWindow) {}
+fn hook_window(window: &WebviewWindow, _kind: Kind) {
+    let _ = APP.set(window.app_handle().clone());
+}
+
+/// メインの縦横を直す。幅と高さのどちらを動かしたかは、前に直したときの大きさと比べて決める
+fn refit_main(window: &WebviewWindow) {
+    let Some((w, h)) = logical_size(window) else { return };
+    let mut last = MAIN_LAST_SIZE.lock().unwrap();
+    let prefer_width = (h - last.1).abs() >= (w - last.0).abs();
+    *last = (w, h);
+    drop(last);
+    fit_main_window(window, prefer_width);
+}
+
+/// ミニを正方形に直す。動かした辺のほうに合わせる
+fn refit_mini(window: &WebviewWindow) {
+    let Some((w, h)) = logical_size(window) else { return };
+    let mut side = MINI_SIDE.lock().unwrap();
+    if (w - h).abs() < 1.0 {
+        *side = w;
+        return;
+    }
+    let horizontal = (w - *side).abs() >= (h - *side).abs();
+    let next = (if horizontal { w } else { h }).max(MINI_MIN_SIZE);
+    *side = next;
+    drop(side);
+    let _ = window.set_size(LogicalSize::new(next, next));
+}
 
 fn logical_size(window: &WebviewWindow) -> Option<(f64, f64)> {
     let scale = window.scale_factor().ok()?;
@@ -84,18 +172,16 @@ fn fit_main_window(window: &WebviewWindow, prefer_width: bool) {
 pub fn setup_main(app: &AppHandle) {
     let Some(main) = app.get_webview_window("main") else { return };
     let _ = main.set_effects(acrylic());
-    keep_looking_active(&main);
+    hook_window(&main, Kind::Main);
     let window = main.clone();
     main.on_window_event(move |event| {
         keep_backdrop_alive(&window, event);
         match event {
             WindowEvent::Resized(_) => {
-                let Some((w, h)) = logical_size(&window) else { return };
-                let mut last = MAIN_LAST_SIZE.lock().unwrap();
-                let prefer_width = (h - last.1).abs() >= (w - last.0).abs();
-                *last = (w, h);
-                drop(last);
-                fit_main_window(&window, prefer_width);
+                // 縁を掴んでいる間は触らない（手を離したときに hook_window が直す）
+                if !SIZING.load(Ordering::SeqCst) {
+                    refit_main(&window);
+                }
             }
             WindowEvent::Moved(_) => {
                 // 動き始めに true、止まって 250 ms たったら false（画面は動かしている間アイコンを隠す）
@@ -200,7 +286,7 @@ fn create_mini(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .effects(acrylic())
         .visible(false)
         .build()?;
-    keep_looking_active(&mini);
+    hook_window(&mini, Kind::Mini);
     let window = mini.clone();
     mini.on_window_event(move |event| {
         keep_backdrop_alive(&window, event);
@@ -211,17 +297,10 @@ fn create_mini(app: &AppHandle) -> tauri::Result<WebviewWindow> {
                     close_mini(window.app_handle());
                     return;
                 }
-                // 正方形のまま。動かした辺のほうに合わせる
-                let Some((w, h)) = logical_size(&window) else { return };
-                let mut side = MINI_SIDE.lock().unwrap();
-                if (w - h).abs() < 1.0 {
-                    *side = w;
-                    return;
+                // 正方形のまま（縁を掴んでいる間は hook_window が四角を保つ）
+                if !SIZING.load(Ordering::SeqCst) {
+                    refit_mini(&window);
                 }
-                let horizontal = (w - *side).abs() >= (h - *side).abs();
-                let next = (if horizontal { w } else { h }).max(MINI_MIN_SIZE);
-                *side = next;
-                let _ = window.set_size(LogicalSize::new(next, next));
             }
             WindowEvent::Destroyed => {
                 HOVER_GENERATION.fetch_add(1, Ordering::SeqCst);

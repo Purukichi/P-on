@@ -54,7 +54,7 @@
 
 .nowplaying__artist {
   margin: 0;
-  font-size: var(--font-size-md);
+  font-size: calc(var(--font-size-md) - var(--artist-shrink));
   color: var(--color-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;

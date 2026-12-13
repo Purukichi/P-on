@@ -143,6 +143,8 @@
   --weight-title: 500;
   --font-size-m: 12px;
   --font-size-l: 22px;
+  /* アーティスト名は、そこに並ぶほかの字より 1 px 小さくして控えめにする */
+  --artist-shrink: 1px;
   --font-size-2xs: var(--font-size-s);
   --font-size-xs: var(--font-size-s);
   --font-size-sm: var(--font-size-m);
