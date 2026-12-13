@@ -12,6 +12,7 @@ mod media;
 mod meta;
 mod service;
 mod store;
+#[cfg(windows)]
 mod taskdialog;
 mod updater;
 mod windows;

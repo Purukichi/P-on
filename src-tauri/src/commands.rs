@@ -201,17 +201,11 @@ pub async fn library_choose_location(app: AppHandle) -> Result<Value> {
             return Ok(if use_it { json!({ "path": target_text, "mode": "none" }) } else { Value::Null });
         }
         // Electron 版と同じく「移動 / コピー / 移動しない / キャンセル」の 4 つ。閉じる・Esc はキャンセル
-        let parent = windows::main_window(&app).and_then(|w| w.hwnd().ok()).map(|h| h.0 as *mut std::ffi::c_void);
-        let choice = crate::taskdialog::ask(
-            parent,
-            "PMP1",
-            "What should happen to your current library?",
-            &format!(
-                "From: {}\nTo: {target_text}\n\nMove and Copy both finish copying before switching, so your data is safe even if something fails.",
-                current.display()
-            ),
-            &["Move (delete from the old folder)", "Copy (keep the old folder)", "Don’t move (only change the location)"],
+        let detail = format!(
+            "From: {}\nTo: {target_text}\n\nMove and Copy both finish copying before switching, so your data is safe even if something fails.",
+            current.display()
         );
+        let choice = ask_library_move(&app, &detail);
         let Some(mode) = choice.map(|i| ["move", "copy", "none"][i]) else {
             return Ok(Value::Null);
         };
@@ -405,4 +399,48 @@ pub fn window_close(app: AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.close();
     }
+}
+
+/// 今のライブラリをどうするか（0: 移動 / 1: コピー / 2: 移動しない）。キャンセルは None。
+/// Windows は OS の TaskDialog で 4 つのボタンを並べる。
+#[cfg(windows)]
+fn ask_library_move(app: &AppHandle, detail: &str) -> Option<usize> {
+    let parent = windows::main_window(app).and_then(|w| w.hwnd().ok()).map(|h| h.0 as *mut std::ffi::c_void);
+    crate::taskdialog::ask(
+        parent,
+        "PMP1",
+        "What should happen to your current library?",
+        detail,
+        &["Move (delete from the old folder)", "Copy (keep the old folder)", "Don’t move (only change the location)"],
+    )
+}
+
+/// Windows 以外は、ダイアログのプラグインで尋ねる。
+/// ボタンは 3 つまでなので、まず「移動 / コピー / キャンセル」を聞き、
+/// キャンセルなら続けて「場所だけ変えるか」を聞く。
+#[cfg(not(windows))]
+fn ask_library_move(app: &AppHandle, detail: &str) -> Option<usize> {
+    use tauri_plugin_dialog::MessageDialogResult;
+    let first = app
+        .dialog()
+        .message(format!("What should happen to your current library?\n\n{detail}"))
+        .buttons(MessageDialogButtons::YesNoCancelCustom(
+            "Move (delete from the old folder)".into(),
+            "Copy (keep the old folder)".into(),
+            "Other…".into(),
+        ))
+        .blocking_show_with_result();
+    match first {
+        MessageDialogResult::Yes => return Some(0),
+        MessageDialogResult::No => return Some(1),
+        MessageDialogResult::Custom(label) if label.starts_with("Move") => return Some(0),
+        MessageDialogResult::Custom(label) if label.starts_with("Copy") => return Some(1),
+        _ => {}
+    }
+    let only_location = app
+        .dialog()
+        .message("Change only the library location and leave your current library where it is?")
+        .buttons(MessageDialogButtons::OkCancelCustom("Don’t move (only change the location)".into(), "Cancel".into()))
+        .blocking_show();
+    only_location.then_some(2)
 }

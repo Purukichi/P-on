@@ -19,8 +19,15 @@ static HOVER_GENERATION: AtomicU64 = AtomicU64::new(0);
 static MAIN_LAST_SIZE: Mutex<(f64, f64)> = Mutex::new((1300.0, 800.0));
 static MINI_SIDE: Mutex<f64> = Mutex::new(MINI_SIZE);
 
+#[cfg(not(target_os = "macos"))]
 fn acrylic() -> tauri::utils::config::WindowEffectsConfig {
     EffectsBuilder::new().effect(Effect::Acrylic).build()
+}
+
+/// Mac にはアクリルが無いので、サイドバーのすりガラスで代える
+#[cfg(target_os = "macos")]
+fn acrylic() -> tauri::utils::config::WindowEffectsConfig {
+    EffectsBuilder::new().effect(Effect::Sidebar).state(tauri::window::EffectState::Active).build()
 }
 
 /// Windows は非アクティブな窓のアクリルを切るので、フォーカスが変わるたびに貼り直す（Electron 版と同じ）
