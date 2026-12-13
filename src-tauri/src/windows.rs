@@ -263,9 +263,13 @@ fn apply_mini_on_top(app: &AppHandle) {
     }
 }
 
+/// いま見えている窓。ミニプレイヤーに切り替えているときはそちら
+pub fn visible_window(app: &AppHandle) -> Option<WebviewWindow> {
+    mini_window(app).filter(|m| m.is_visible().unwrap_or(false)).or_else(|| main_window(app))
+}
+
 pub fn focus_existing(app: &AppHandle) {
-    let mini = mini_window(app).filter(|m| m.is_visible().unwrap_or(false));
-    if let Some(target) = mini.or_else(|| main_window(app)) {
+    if let Some(target) = visible_window(app) {
         let _ = target.unminimize();
         let _ = target.show();
         let _ = target.set_focus();

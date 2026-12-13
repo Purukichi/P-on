@@ -13,6 +13,7 @@ mod meta;
 mod service;
 mod store;
 mod taskdialog;
+mod updater;
 mod windows;
 
 use tauri::Manager;
@@ -31,6 +32,7 @@ fn main() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .register_asynchronous_uri_scheme_protocol("hamon-media", |_ctx, request, responder| {
             // 大きな音源を読む間も画面を止めない
             std::thread::spawn(move || responder.respond(media::handle(&request)));
@@ -52,6 +54,7 @@ fn main() {
             let args: Vec<String> = std::env::args().collect();
             let cwd = std::env::current_dir().unwrap_or_default();
             commands::queue_opened_files(app.handle(), &args, &cwd);
+            updater::init(app.handle());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -99,6 +102,12 @@ fn main() {
             commands::window_toggle_maximize,
             commands::window_close,
         ])
-        .run(tauri::generate_context!())
-        .expect("PMP1 を起動できませんでした");
+        .build(tauri::generate_context!())
+        .expect("PMP1 を起動できませんでした")
+        .run(|_app, event| {
+            // 「あとで」にした更新は、閉じるときに入れる
+            if let tauri::RunEvent::Exit = event {
+                updater::install_on_quit();
+            }
+        });
 }

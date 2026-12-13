@@ -268,18 +268,12 @@ pub async fn playlist_pick_cover(app: AppHandle, id: String, name: String) -> Re
 
 #[tauri::command]
 pub fn app_info(app: AppHandle) -> Value {
-    let version = app.package_info().version.to_string();
-    json!({
-        "version": version,
-        "buildVersion": version,
-        "supported": false,
-        "reason": "This build doesn’t update automatically yet.",
-    })
+    crate::updater::info(&app)
 }
 
 #[tauri::command]
-pub fn app_check_update() -> Value {
-    json!({ "status": "unsupported", "message": "This build doesn’t update automatically yet." })
+pub async fn app_check_update(app: AppHandle) -> std::result::Result<Value, ()> {
+    Ok(crate::updater::check_manually(app).await)
 }
 
 /// エクスプローラーから開かれたファイル（起動時の引数と、2 つ目の起動から届いた分）
