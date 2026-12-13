@@ -59,20 +59,6 @@
   display: none;
 }
 
-.cover__placeholder {
-  display: none;
-  color: var(--color-text-faint);
-}
-
-.cover__frame[data-empty='true'] .cover__placeholder {
-  display: block;
-}
-
-.cover__placeholder svg {
-  width: 96px;
-  height: 96px;
-}
-
 /* 画像をドラッグしてきたときだけヒントを出す */
 .cover__hint {
   position: absolute;

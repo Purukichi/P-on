@@ -34,11 +34,6 @@ html[data-platform='mobile'] .app[data-shelf-expanded='true'] .cover__frame {
   border-radius: 0;
 }
 
-html[data-platform='mobile'] .app[data-shelf-expanded='true'] .cover__placeholder svg {
-  width: 26px;
-  height: 26px;
-}
-
 html[data-platform='mobile'] .app[data-shelf-expanded='true'] .cover__hint {
   display: none;
 }
