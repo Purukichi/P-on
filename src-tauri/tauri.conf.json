@@ -1,13 +1,19 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "PMP1",
-  "version": "2.1.8",
+  "version": "../package.json",
   "identifier": "com.hamon.player",
   "build": {
     "devUrl": "http://localhost:5174",
     "frontendDist": "../dist/tauri",
-    "beforeDevCommand": { "script": "npx vite --config vite.tauri.config.mjs", "cwd": ".." },
-    "beforeBuildCommand": { "script": "npx vite build --config vite.tauri.config.mjs", "cwd": ".." }
+    "beforeDevCommand": {
+      "script": "npx vite --config vite.tauri.config.mjs",
+      "cwd": ".."
+    },
+    "beforeBuildCommand": {
+      "script": "npx vite build --config vite.tauri.config.mjs",
+      "cwd": ".."
+    }
   },
   "app": {
     "withGlobalTauri": true,
@@ -23,14 +29,110 @@
         "decorations": false,
         "transparent": true,
         "dragDropEnabled": false,
-        "windowEffects": { "effects": ["acrylic"] }
+        "windowEffects": {
+          "effects": [
+            "acrylic"
+          ]
+        }
       }
     ],
-    "security": { "csp": null }
+    "security": {
+      "csp": null
+    }
   },
   "bundle": {
-    "active": false,
-    "icon": ["icons/icon.ico", "icons/icon.png"],
-    "resources": { "../generated/content/": "content/" }
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "publisher": "Purukichi",
+    "copyright": "Copyright © 2026",
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "resources": {
+      "../generated/content/": "content/"
+    },
+    "fileAssociations": [
+      {
+        "ext": [
+          "mp3"
+        ],
+        "name": "MP3 Audio",
+        "description": "MP3 オーディオ",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "wav"
+        ],
+        "name": "WAV Audio",
+        "description": "WAV オーディオ",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "flac"
+        ],
+        "name": "FLAC Audio",
+        "description": "FLAC オーディオ",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "m4a"
+        ],
+        "name": "M4A Audio",
+        "description": "M4A オーディオ",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "aac"
+        ],
+        "name": "AAC Audio",
+        "description": "AAC オーディオ",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "ogg"
+        ],
+        "name": "OGG Audio",
+        "description": "OGG オーディオ",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "opus"
+        ],
+        "name": "Opus Audio",
+        "description": "Opus オーディオ",
+        "role": "Viewer"
+      },
+      {
+        "ext": [
+          "webm"
+        ],
+        "name": "WebM Audio",
+        "description": "WebM オーディオ",
+        "role": "Viewer"
+      }
+    ],
+    "windows": {
+      "certificateThumbprint": "E750C2C4C7BBDB457C302FF54C5CC3DA6442C7F2",
+      "digestAlgorithm": "sha256",
+      "timestampUrl": "http://timestamp.digicert.com",
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": [
+          "Japanese",
+          "English"
+        ],
+        "displayLanguageSelector": false
+      }
+    }
   }
 }

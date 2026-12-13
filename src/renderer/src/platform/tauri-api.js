@@ -7,7 +7,7 @@
  */
 
 const T = window.__TAURI__
-const invoke = (command, args) => T.core.invoke(command, args)
+const invoke = (command, args, options) => T.core.invoke(command, args, options)
 const currentWindow = () => T.window.getCurrentWindow()
 
 /** この窓あての知らせ（Rust の emit_to）を受ける。戻り値を呼ぶと解除できる */
@@ -36,15 +36,16 @@ const DROPPED = 'tauri-dropped:'
 const dropped = new Map()
 let droppedSeq = 0
 
+// 画面は拡張子で音源か画像かを見分けるので、目印の末尾には元の名前を残す（tauri-dropped:<番号>/<名前>）
 function pathForFile(file) {
   const id = String(++droppedSeq)
   dropped.set(id, file)
-  return DROPPED + id
+  return `${DROPPED}${id}/${file.name}`
 }
 
 async function realPath(path) {
   if (typeof path !== 'string' || !path.startsWith(DROPPED)) return path
-  const file = dropped.get(path.slice(DROPPED.length))
+  const file = dropped.get(path.slice(DROPPED.length).split('/')[0])
   if (!file) return path
   const bytes = new Uint8Array(await file.arrayBuffer())
   return invoke('stage_dropped_file', bytes, { headers: { 'x-file-name': encodeURIComponent(file.name) } })

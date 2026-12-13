@@ -7,7 +7,7 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::{AppHandle, Emitter, Manager};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_opener::OpenerExt;
 
 type Result<T> = std::result::Result<T, String>;
@@ -200,25 +200,20 @@ pub async fn library_choose_location(app: AppHandle) -> Result<Value> {
                 .blocking_show();
             return Ok(if use_it { json!({ "path": target_text, "mode": "none" }) } else { Value::Null });
         }
-        let move_label = "Move (delete from the old folder)";
-        let copy_label = "Copy (keep the old folder)";
-        let none_label = "Don’t move (only change the location)";
-        // OS の確認ダイアログはボタンが 3 つまで。取り消しは窓を閉じる（Esc）で行う
-        let result = app
-            .dialog()
-            .message(format!(
-                "What should happen to your current library?\n\nFrom: {}\nTo: {target_text}\n\nMove and Copy both finish copying before switching, so your data is safe even if something fails.\nClose this dialog to cancel.",
+        // Electron 版と同じく「移動 / コピー / 移動しない / キャンセル」の 4 つ。閉じる・Esc はキャンセル
+        let parent = windows::main_window(&app).and_then(|w| w.hwnd().ok()).map(|h| h.0 as *mut std::ffi::c_void);
+        let choice = crate::taskdialog::ask(
+            parent,
+            "PMP1",
+            "What should happen to your current library?",
+            &format!(
+                "From: {}\nTo: {target_text}\n\nMove and Copy both finish copying before switching, so your data is safe even if something fails.",
                 current.display()
-            ))
-            .buttons(MessageDialogButtons::YesNoCancelCustom(move_label.into(), copy_label.into(), none_label.into()))
-            .blocking_show_with_result();
-        let mode = match result {
-            MessageDialogResult::Custom(label) if label == move_label => "move",
-            MessageDialogResult::Custom(label) if label == copy_label => "copy",
-            MessageDialogResult::Custom(label) if label == none_label => "none",
-            MessageDialogResult::Yes => "move",
-            MessageDialogResult::No => "copy",
-            _ => return Ok(Value::Null),
+            ),
+            &["Move (delete from the old folder)", "Copy (keep the old folder)", "Don’t move (only change the location)"],
+        );
+        let Some(mode) = choice.map(|i| ["move", "copy", "none"][i]) else {
+            return Ok(Value::Null);
         };
         Ok(json!({ "path": target_text, "mode": mode }))
     })

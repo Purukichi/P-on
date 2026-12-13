@@ -12,17 +12,23 @@ mod media;
 mod meta;
 mod service;
 mod store;
+mod taskdialog;
 mod windows;
 
 use tauri::Manager;
 
 fn main() {
-    tauri::Builder::default()
-        // 2 つ目が立ち上がったら、開かれたファイルを今の窓へ渡して前に出す（同じライブラリを 2 つで書き換えないため）
-        .plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+    let mut builder = tauri::Builder::default();
+    // 2 つ目が立ち上がったら、開かれたファイルを今の窓へ渡して前に出す（同じライブラリを 2 つで書き換えないため）。
+    // 開発や計測で P_ON_USER_DATA_DIR を指したときは、使っているアプリとぶつからずに立ち上げられるよう外す
+    // （Electron 版も単一起動のロックを userData に置くので、置き場所を変えると別扱いになる）
+    if std::env::var_os("P_ON_USER_DATA_DIR").is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
             commands::queue_opened_files(app, &args, std::path::Path::new(&cwd));
             windows::focus_existing(app);
-        }))
+        }));
+    }
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .register_asynchronous_uri_scheme_protocol("hamon-media", |_ctx, request, responder| {

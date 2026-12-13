@@ -30,6 +30,31 @@ fn keep_backdrop_alive(window: &WebviewWindow, event: &WindowEvent) {
     }
 }
 
+/// 窓が後ろに回ったときもアクリルを効かせたままにする。
+/// Windows は「非アクティブ」と知らされた窓のアクリルを無地に落とすので、その知らせ（WM_NCACTIVATE）を
+/// 「アクティブのまま」に差し替えて渡す。Electron（Chromium）も枠なし窓で同じことをしていて、2.1.7 の見た目と揃う
+#[cfg(windows)]
+fn keep_looking_active(window: &WebviewWindow) {
+    use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, WPARAM};
+    use windows_sys::Win32::UI::Shell::{DefSubclassProc, SetWindowSubclass};
+    use windows_sys::Win32::UI::WindowsAndMessaging::WM_NCACTIVATE;
+
+    unsafe extern "system" fn proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM, _: usize, _: usize) -> LRESULT {
+        let wparam = if msg == WM_NCACTIVATE { 1 } else { wparam };
+        unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) }
+    }
+
+    let Ok(hwnd) = window.hwnd() else { return };
+    let hwnd = hwnd.0 as isize;
+    // 窓の手続きの差し替えは、その窓を作ったスレッド（メイン）でしかできない
+    let _ = window.run_on_main_thread(move || unsafe {
+        SetWindowSubclass(hwnd as HWND, Some(proc), 1, 0);
+    });
+}
+
+#[cfg(not(windows))]
+fn keep_looking_active(_window: &WebviewWindow) {}
+
 fn logical_size(window: &WebviewWindow) -> Option<(f64, f64)> {
     let scale = window.scale_factor().ok()?;
     let size = window.inner_size().ok()?.to_logical::<f64>(scale);
@@ -59,6 +84,7 @@ fn fit_main_window(window: &WebviewWindow, prefer_width: bool) {
 pub fn setup_main(app: &AppHandle) {
     let Some(main) = app.get_webview_window("main") else { return };
     let _ = main.set_effects(acrylic());
+    keep_looking_active(&main);
     let window = main.clone();
     main.on_window_event(move |event| {
         keep_backdrop_alive(&window, event);
@@ -174,6 +200,7 @@ fn create_mini(app: &AppHandle) -> tauri::Result<WebviewWindow> {
         .effects(acrylic())
         .visible(false)
         .build()?;
+    keep_looking_active(&mini);
     let window = mini.clone();
     mini.on_window_event(move |event| {
         keep_backdrop_alive(&window, event);
