@@ -32,7 +32,7 @@ export class DropZones extends Emitter {
   }
 
   mount() {
-    this.#el = collect(this.#root, ['dropveil', 'trash'])
+    this.#el = collect(this.#root, ['dropveil', 'trash', 'list-panel'])
     this.#bindWindow()
     this.#bindTrash()
     return this
@@ -89,10 +89,36 @@ export class DropZones extends Emitter {
     })
   }
 
-  /** 曲の行も、棚のカードもゴミ箱で受ける */
+  /**
+   * 曲の行も、棚のカードもゴミ箱で受ける。
+   * ゴミ箱はトラックリストの中にあり、掴んだものがリストの上に来たときだけ出す。
+   */
   #bindTrash() {
     const trash = this.#el.trash
+    const panel = this.#el.listPanel
     const accepts = (event) => isTrackDrag(event) || isCollectionDrag(event)
+    const show = (shown) => {
+      trash.dataset.shown = String(shown)
+      if (!shown) trash.dataset.dropping = 'false'
+    }
+
+    /*
+     * capture で見張る。一覧の中の並べ替えは dragover を途中で止めるので、
+     * bubble で待っているとリストの上にいる間に届かないことがある。
+     */
+    for (const type of ['dragenter', 'dragover']) {
+      panel.addEventListener(type, (event) => {
+        if (accepts(event)) show(true)
+      }, true)
+    }
+    panel.addEventListener('dragleave', (event) => {
+      // 中の要素へ移っただけの dragleave では引っ込めない
+      if (panel.contains(event.relatedTarget)) return
+      show(false)
+    }, true)
+    // 落としたとき・やめたときは、どこで終わっても引っ込める
+    document.addEventListener('drop', () => show(false), true)
+    document.addEventListener('dragend', () => show(false), true)
 
     trash.addEventListener('dragover', (event) => {
       if (!accepts(event)) return
@@ -100,9 +126,12 @@ export class DropZones extends Emitter {
       event.stopPropagation()
       event.dataTransfer.dropEffect = 'move'
       trash.dataset.dropping = 'true'
+      // ゴミ箱の上では、リストの「ここへ追加」の縁取りは消しておく
+      panel.dataset.dropping = 'false'
     })
 
-    trash.addEventListener('dragleave', () => {
+    trash.addEventListener('dragleave', (event) => {
+      if (trash.contains(event.relatedTarget)) return
       trash.dataset.dropping = 'false'
     })
 

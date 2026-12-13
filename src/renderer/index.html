@@ -105,21 +105,6 @@
             </svg>
           </button>
 
-
-
-          <button
-            class="trashcan"
-            type="button"
-            data-el="trash"
-            data-dropping="false"
-            data-tip="Drag tracks here to delete their audio and artwork"
-            aria-label="Trash"
-          >
-            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M9 3h6l1 2h4v2H4V5h4zM6 8h12l-1 12.2A2 2 0 0 1 15 22H9a2 2 0 0 1-2-1.8zm3.5 2.5v9h1.5v-9zm3.5 0v9h1.5v-9z" />
-            </svg>
-          </button>
-
           <!-- 設定。言語・保存フォルダを開く・保存先の変更 -->
           <button
             class="iconbutton"
@@ -375,6 +360,21 @@
           </header>
           <ol class="tracklist__items" data-el="list"></ol>
           <p class="tracklist__empty" data-el="list-empty" hidden></p>
+          <!-- 曲やカードをこの一覧の上へ持ってきたときだけ出るゴミ箱 -->
+          <button
+            class="trashcan"
+            type="button"
+            data-el="trash"
+            data-shown="false"
+            data-dropping="false"
+            aria-label="Trash"
+            tabindex="-1"
+          >
+            <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M9 3h6l1 2h4v2H4V5h4zM6 8h12l-1 12.2A2 2 0 0 1 15 22H9a2 2 0 0 1-2-1.8zm3.5 2.5v9h1.5v-9zm3.5 0v9h1.5v-9z" />
+            </svg>
+            <span class="trashcan__label">Drop here to delete</span>
+          </button>
         </aside>
       </main>
 

@@ -37,35 +37,6 @@
   flex: none;
 }
 
-/* ---- ゴミ箱 ---- */
-
-.trashcan {
-  appearance: none;
-  display: grid;
-  place-items: center;
-  width: var(--control-size);
-  height: var(--control-size);
-  margin-left: var(--space-2);
-  padding: 0;
-  border: none;
-  border-radius: 0;
-  background: var(--frost);
-  color: var(--color-text-muted);
-  cursor: default;
-  transition:
-    border-color var(--transition-fast),
-    background var(--transition-fast),
-    color var(--transition-fast),
-    transform var(--transition-fast);
-}
-
-/* 曲をドラッグしてきたときだけ強調する */
-.trashcan[data-dropping='true'] {
-  background: var(--color-danger);
-  color: var(--color-accent-contrast);
-  transform: scale(1.12);
-}
-
 /* ---- 最小化 / 最大化 / 閉じる（Windows・Linux。macOS は OS の信号機を使う） ---- */
 
 .caption {
@@ -123,8 +94,7 @@
   gap: 2px;
 }
 
-.topbar .iconbutton,
-.topbar .trashcan {
+.topbar .iconbutton {
   width: 24px;
   height: 24px;
   margin-left: 0;
@@ -132,8 +102,7 @@
   color: var(--color-text);
 }
 
-.topbar .iconbutton .icon,
-.topbar .trashcan .icon {
+.topbar .iconbutton .icon {
   width: 14px;
   height: 14px;
 }
@@ -145,19 +114,12 @@
 }
 
 .topbar .iconbutton:hover,
-.topbar .trashcan:hover,
 .topbar .button--text:hover:not(:disabled) {
   background: var(--frost);
 }
 
 .topbar .caption__button {
   color: var(--color-text);
-}
-
-/* 曲をドラッグしてきたときの強調は、上の透明な指定より優先する */
-.topbar .trashcan[data-dropping='true'] {
-  background: var(--color-danger);
-  color: var(--color-accent-contrast);
 }
 
 /* スマホは「曲を追加」を文字で出す（＋ の印はデスクトップのカードだけ） */

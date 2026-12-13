@@ -30,7 +30,7 @@ const JA = {
   'Add music': '曲を追加',
   'Switch to mini player': 'ミニプレイヤーに切り替え',
   'Trash': 'ゴミ箱',
-  'Drag tracks here to delete their audio and artwork': '曲をここにドラッグすると、音源とジャケットを削除します',
+  'Drop here to delete': 'ここにドロップして削除',
   'Settings': '設定',
   'Minimize': '最小化',
   'Maximize': '最大化',
