@@ -1,6 +1,5 @@
 import { Emitter } from '../core/Emitter.js'
 import { IMAGE_EXTENSIONS } from '@shared/ipc-channels.js'
-import { formatDb } from '../utils/decibel.js'
 import { formatTime } from '../utils/time.js'
 import { artistLinks } from './ArtistLinks.js'
 import { collect, setMarqueeText } from './dom.js'
@@ -14,7 +13,7 @@ import { filePathsFrom, isFileDrag, splitByExtension } from './drag.js'
  * 大きい枠は「いま鳴っている曲」のもので、左上の札は「その曲が入っている単位」のもの。
  * アルバムの中に単独配信のジャケットを持つ曲が混ざっていても、両方見えるようにしている。
  *
- * events: 'toggle', 'stop', 'next', 'previous', 'repeat', 'shuffle', 'loudness',
+ * events: 'toggle', 'stop', 'next', 'previous', 'repeat', 'shuffle',
  *         'cover-dropped' ({imagePath}), 'cover-request' (ジャケット未設定の枠がクリックされた),
  *         'album-cover-dropped' ({imagePath}), 'album-cover-request' (札への操作)
  */
@@ -57,8 +56,7 @@ export class NowPlaying extends Emitter {
       'shuffle',
       'volume',
       'volume-value',
-      'volume-entry',
-      'loudness'
+      'volume-entry'
     ])
 
     this.#bindControls()
@@ -101,27 +99,6 @@ export class NowPlaying extends Emitter {
     this.#el.shuffle.dataset.shuffle = String(Boolean(on))
     this.#el.shuffle.dataset.tip = `${label} (click to change)`
     this.#el.shuffle.setAttribute('aria-label', label)
-  }
-
-  /**
-   * ラウドネスノーマライズの状態を出す。
-   * @param {ReturnType<import('../core/Loudness.js').LoudnessNormalizer['status']>} status
-   */
-  renderLoudness(status) {
-    const button = this.#el.loudness
-    const { mode, profile, state } = status
-    const on = mode !== 'off'
-    button.dataset.mode = mode
-    button.dataset.state = state
-    // 文字は「Normalize」のまま。オン / オフは左の四角（オンでオレンジ）で示す
-
-    const heading = on
-      ? `Loudness normalization: on (to ${formatDb(profile.target, { digits: 0 })} LUFS)`
-      : 'Loudness normalization: off'
-    const detail = loudnessDetail(status)
-    const hint = on ? 'Click to turn off' : 'Click to turn on'
-    button.dataset.tip = [heading, detail, hint].filter(Boolean).join('\n')
-    button.setAttribute('aria-label', heading)
   }
 
   /**
@@ -193,7 +170,6 @@ export class NowPlaying extends Emitter {
     this.#listen(next, 'click', () => this.emit('next'))
     this.#listen(repeat, 'click', () => this.emit('repeat'))
     this.#listen(shuffle, 'click', () => this.emit('shuffle'))
-    this.#listen(this.#el.loudness, 'click', () => this.emit('loudness'))
 
     // ドラッグ中は timeupdate でつまみが戻らないようにフラグを立てる
     this.#listen(seek, 'pointerdown', () => {
@@ -409,25 +385,4 @@ export class NowPlaying extends Emitter {
 /** 文字が変わるときだけ書き込む（同じ文字でも textContent に入れると組み直しが起きるため） */
 function setText(element, text) {
   if (element.textContent !== text) element.textContent = text
-}
-
-/** この曲をどれだけ動かしているかの一文 */
-function loudnessDetail({ state, basis, albumName, measurement, gainDb, reason }) {
-  switch (state) {
-    case 'pending':
-      return 'Measuring this track’s loudness…'
-    case 'skipped':
-      return reason === 'too-long'
-        ? 'This track is too long to measure, so it plays at its own level'
-        : 'This track couldn’t be measured, so it plays at its own level'
-    case 'ready': {
-      if (!Number.isFinite(measurement?.integrated)) return 'This track is almost silent, so it plays at its own level'
-      const change = `${formatDb(measurement.integrated)} LUFS → ${formatDb(gainDb, { sign: true })} dB`
-      return basis === 'album'
-        ? `Album (${albumName}): ${change}`
-        : `Track: ${change}`
-    }
-    default:
-      return ''
-  }
 }

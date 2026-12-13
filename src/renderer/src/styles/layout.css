@@ -403,7 +403,6 @@ html:not([data-platform='mobile']) :is(
     .card__art,
     .card__check,
     .card__badge,
-    .loudness,
     .brandmark,
     .trashcan,
     .search,
@@ -467,17 +466,6 @@ html:not([data-platform='mobile']) .nowplaying__sound .volume--inline {
   min-width: 120px;
 }
 
-html:not([data-platform='mobile']) .nowplaying__sound .loudness {
-  flex: none;
-  order: 2;
-}
-
-html:not([data-platform='mobile']) .nowplaying__sound .loudness__note {
-  order: 1;
-  flex: 1 1 0;
-  text-align: right;
-}
-
 /*
  * ---- 部品の決まり（デスクトップ） ----
  * 道具の列に並ぶ部品は、文字のボタンもアイコンのボタンも入力欄も高さ 24 にそろえ、
@@ -487,7 +475,6 @@ html:not([data-platform='mobile']) .app :is(
     .button--text,
     .tracklist__edit,
     .track__action,
-    .loudness,
     .search
   ) {
   height: var(--control-h);
@@ -558,22 +545,6 @@ html:not([data-platform='mobile']) .nowplaying__sound {
 html:not([data-platform='mobile']) .nowplaying__sound .volume--inline {
   flex: 1 1 auto;
   min-width: 80px;
-}
-
-/* 切り替えの知らせは、段に場所を取らず、ノーマライズの上に吹き出しで出す */
-html:not([data-platform='mobile']) .nowplaying__sound .loudness__note {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 6px);
-  flex: none;
-  padding: 4px 8px;
-  border-radius: var(--inner-radius);
-  background: rgb(var(--cell-rgb));
-  text-align: left;
-}
-
-html:not([data-platform='mobile']) .nowplaying__sound .loudness__note[data-visible='true'] {
-  opacity: 1;
 }
 
 /* カードの面にもノイズを敷く（ジャケットには敷かない） */
@@ -677,8 +648,8 @@ html:not([data-platform='mobile']) .nowplaying .seekbar__times {
   font-size: var(--font-size-s);
 }
 
-/* 言語の切り替え（ENG / JP）は文字のボタンなので、アイコンの 28 の幅に縮めない */
-html:not([data-platform='mobile']) .app .viewswitch__button.settings__lang {
+/* 設定の切り替え（ENG / JP、On / Off）は文字のボタンなので、アイコンの 28 の幅に縮めない */
+html:not([data-platform='mobile']) .app .viewswitch__button.settings__choice {
   width: auto;
   padding: 0 10px;
 }

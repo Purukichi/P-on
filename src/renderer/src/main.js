@@ -42,7 +42,7 @@ const nowPlaying = new NowPlaying(root, { engine }).mount()
  */
 function placeSoundControls() {
   const desktop = document.documentElement.dataset.platform !== 'mobile'
-  const nodes = [root.querySelector('.volume'), pick(root, 'loudness'), pick(root, 'loudness-note')]
+  const nodes = [root.querySelector('.volume')]
   if (desktop) {
     pick(root, 'np-sound').append(...nodes)
   } else {
@@ -60,7 +60,7 @@ const editor = new TrackEditor(root).mount()
 const nameDialog = new NameDialog(root).mount()
 const dropZones = new DropZones(root).mount()
 const about = new AboutPanel(root).mount()
-new SettingsPanel(root).mount()
+const settingsPanel = new SettingsPanel(root).mount()
 // data-tip を持つものすべての説明を受け持つ（OS 標準の title は使わない）
 new Tooltip(root).mount()
 // 画面の文言を選んだ言語にする（あとから書き込まれる文言も見張って訳す）
@@ -438,22 +438,6 @@ queue.on('change', () => {
 
 // ---- 配線: ラウドネスノーマライズ -------------------------------------------
 
-/** ノーマライズを切り替えたときの知らせは、画面下の通知ではなくロゴ列のボタンの右に出す */
-let loudnessNoteTimer = 0
-function showLoudnessNote(message) {
-  const note = pick(root, 'loudness-note')
-  clearTimeout(loudnessNoteTimer)
-  note.textContent = message
-  note.dataset.visible = 'true'
-  loudnessNoteTimer = setTimeout(() => {
-    note.dataset.visible = 'false'
-  }, 3200)
-}
-
-nowPlaying.on('loudness', () => {
-  const mode = loudness.toggle()
-  showLoudnessNote(mode === LoudnessMode.SPOTIFY ? 'Normalizing to −14 LUFS' : 'Loudness normalization off')
-})
 
 /**
  * アルバム単位で揃えるかどうか。
@@ -466,7 +450,11 @@ function syncLoudnessAlbum() {
   loudness.setAlbum(inOrder ? { id: current.id, name: current.name, tracks: current.tracks } : null)
 }
 
-loudness.on('change', (status) => nowPlaying.renderLoudness(status))
+// ノーマライズのオン / オフは設定から切り替える
+settingsPanel.onLoudness((on) => {
+  if (on !== (loudness.mode !== LoudnessMode.OFF)) loudness.toggle()
+})
+loudness.on('change', (status) => settingsPanel.renderLoudness(status.mode !== LoudnessMode.OFF))
 // 測り終えた曲は、一覧の「i」の中身を書き直す
 loudness.on('measured', () => trackList.refreshInfo())
 trackList.setLoudnessInfo((track) => loudness.infoOf(track))
@@ -478,7 +466,7 @@ queue.on('shuffle-change', () => {
   loudness.prefetch(queue.upcoming)
   syncLoudnessAlbum()
 })
-nowPlaying.renderLoudness(loudness.status)
+settingsPanel.renderLoudness(loudness.mode !== LoudnessMode.OFF)
 
 // ---- 配線: リスト / 棚 ---------------------------------------------------
 

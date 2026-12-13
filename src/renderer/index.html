@@ -66,20 +66,6 @@
           />
         </div>
 
-        <!-- ラウドネスノーマライズ。押すたびにオン / オフを切り替える -->
-        <button
-          class="loudness"
-          type="button"
-          data-el="loudness"
-          data-mode="off"
-          data-tip="Loudness normalization: off"
-          aria-label="Loudness normalization: off"
-        >
-<span class="loudness__box" aria-hidden="true"></span>
-          <span class="loudness__label">Normalize</span>
-        </button>
-        <!-- ノーマライズを切り替えたときの知らせ。ボタンの右に数秒だけ出す -->
-        <span class="loudness__note" data-el="loudness-note" role="status" aria-live="polite"></span>
 
         <span class="topbar__spacer"></span>
         <!-- 窓を掴んで動かせることを示す 6 つの点（デスクトップの右上のカードの中央）。押せる部品ではない -->
@@ -511,13 +497,20 @@
         </div>
       </div>
 
-      <!-- 歯車を押すと出る設定。言語と、ライブラリの保存フォルダ -->
+      <!-- 歯車を押すと出る設定。言語、ラウドネスノーマライズ、ライブラリの保存フォルダ -->
       <div class="about settings" data-el="settings" role="dialog" aria-label="Settings" hidden>
         <div class="settings__row">
           <span class="section-label">Language</span>
           <div class="viewswitch" role="group" aria-label="Language">
-            <button class="viewswitch__button settings__lang" type="button" data-el="lang-en" data-lang="en" data-active="true" aria-label="English" data-i18n-skip>ENG</button>
-            <button class="viewswitch__button settings__lang" type="button" data-el="lang-ja" data-lang="ja" data-active="false" aria-label="日本語" data-i18n-skip>JP</button>
+            <button class="viewswitch__button settings__choice settings__lang" type="button" data-el="lang-en" data-lang="en" data-active="true" aria-label="English" data-i18n-skip>ENG</button>
+            <button class="viewswitch__button settings__choice settings__lang" type="button" data-el="lang-ja" data-lang="ja" data-active="false" aria-label="日本語" data-i18n-skip>JP</button>
+          </div>
+        </div>
+        <div class="settings__row">
+          <span class="section-label">Normalize</span>
+          <div class="viewswitch" role="group" aria-label="Loudness normalization (to −14 LUFS)">
+            <button class="viewswitch__button settings__choice" type="button" data-el="loudness-on" data-active="false">On</button>
+            <button class="viewswitch__button settings__choice" type="button" data-el="loudness-off" data-active="true">Off</button>
           </div>
         </div>
         <div class="settings__row settings__library">

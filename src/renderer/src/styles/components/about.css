@@ -130,8 +130,8 @@
   gap: var(--space-3);
 }
 
-/* 言語の切り替えは文字のピル（棚の .viewswitch__button の幅 30 より強く当てる） */
-.settings .settings__lang {
+/* 設定の切り替え（言語、ノーマライズ）は文字のボタン（棚の .viewswitch__button の幅 30 より強く当てる） */
+.settings .settings__choice {
   width: auto;
   padding: 0 var(--space-3);
   font-family: var(--font-sans);
