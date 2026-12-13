@@ -139,20 +139,6 @@ body {
   display: none;
 }
 
-.mini__placeholder {
-  display: none;
-  color: var(--color-text-faint);
-}
-
-.mini[data-has-track='false'] .mini__placeholder {
-  display: block;
-}
-
-.mini__placeholder svg {
-  width: 52px;
-  height: 52px;
-}
-
 /* ---- 操作面 ---- */
 
 /*
