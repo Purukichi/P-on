@@ -616,7 +616,19 @@ html:not([data-platform='mobile']) .topbar {
   position: relative;
 }
 
+/* 掴みしろ。点のまわり（幅 48、カードの高さいっぱい）にポインタを乗せると、右のアイコンを引っ込める */
 html:not([data-platform='mobile']) .topbar__grip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 48px;
+  transform: translateX(-50%);
+  -webkit-app-region: drag;
+}
+
+html:not([data-platform='mobile']) .topbar__grip::before {
+  content: '';
   position: absolute;
   top: 50%;
   left: 50%;
@@ -630,7 +642,7 @@ html:not([data-platform='mobile']) .topbar__grip {
   transition: opacity var(--transition-fast);
 }
 
-html:not([data-platform='mobile']) .topbar:hover .topbar__grip {
+html:not([data-platform='mobile']) .topbar:hover .topbar__grip::before {
   opacity: 0.6;
 }
 
@@ -668,10 +680,11 @@ html:not([data-platform='mobile']) .app .shelf .shelf__list {
 }
 
 /*
- * 窓を動かしている間は、:hover が残っていてもアイコンと窓のボタンを引っ込める
- * （OS が窓を動かしている間はポインタの出来事が届かず、出たままになるため）
+ * 窓を動かす点にポインタを乗せている間と、窓を動かしている間は、アイコンと窓のボタンを引っ込める
+ * （OS が窓を動かしている間はポインタの出来事が届かず、:hover が残って出たままになるため、動きの知らせでも隠す）
  */
-html:not([data-platform='mobile']) .app[data-window-moving='true'] .topbar :is(.topbar__actions > *, .caption__button) {
+html:not([data-platform='mobile']) :is(.app[data-window-moving='true'] .topbar, .topbar:has(.topbar__grip:hover))
+  :is(.topbar__actions > *, .caption__button) {
   opacity: 0;
   transform: translateX(8px);
   transition-duration: 160ms;

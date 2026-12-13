@@ -46,7 +46,7 @@
 .nowplaying__title {
   margin: 0;
   font-size: var(--font-size-title);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
   line-height: 1.35;
   overflow: hidden;
   white-space: nowrap;

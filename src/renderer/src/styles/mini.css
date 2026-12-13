@@ -22,6 +22,7 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--font-size-sm);
+  font-weight: var(--weight-regular);
   -webkit-font-smoothing: antialiased;
   user-select: none;
   overflow: hidden;

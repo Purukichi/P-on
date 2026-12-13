@@ -16,12 +16,12 @@
  * 書体はアプリに同梱する（CSP が外部フォントを禁じているため）。
  * 欧文とロゴは Figtree（SIL OFL）、和文は Noto Sans JP。Figtree に無い字（かな・漢字）は
  * 自動で次の Noto Sans JP に落ちるので、書体の指定は 1 本の並びで済む。
- * EBNE1 と同じく Light は使わない（細字で差を付けず、色の 3 段で階層を作る）。
+ * 太さは全体を 1 段ずつ細くしてある（本文は Light 300、名前は Medium 500）。
  */
-@import '@fontsource/figtree/400.css';
-@import '@fontsource/figtree/600.css';
-@import '@fontsource/noto-sans-jp/400.css';
-@import '@fontsource/noto-sans-jp/600.css';
+@import '@fontsource/figtree/300.css';
+@import '@fontsource/figtree/500.css';
+@import '@fontsource/noto-sans-jp/300.css';
+@import '@fontsource/noto-sans-jp/500.css';
 
 :root {
   /*
@@ -125,7 +125,7 @@
 
   /*
    * --- 書体 ---
-   * 欧文は Figtree、和文は Noto Sans JP。ラベル・数字（--font-mono）も同じ並びで、太さは Regular だけ。
+   * 欧文は Figtree、和文は Noto Sans JP。ラベル・数字（--font-mono）も同じ並び。
    * ロゴは文字ではなく P のマーク（index.html の SVG）。
    */
   --font-sans: 'Figtree', 'Noto Sans JP', 'Yu Gothic UI', 'Hiragino Sans', Meiryo, system-ui, sans-serif;
@@ -138,8 +138,9 @@
    * 既存の名前（2xs〜title）はこの 3 段に割り当ててある。
    */
   --font-size-s: 10px;
-  /* 曲名・アルバム名などの名前は SemiBold、アーティストや補足は Regular にして、太さで分ける */
-  --weight-title: 600;
+  /* 曲名・アルバム名などの名前は Medium、アーティストや補足は Light にして、太さで分ける */
+  --weight-regular: 300;
+  --weight-title: 500;
   --font-size-m: 12px;
   --font-size-l: 22px;
   --font-size-2xs: var(--font-size-s);
@@ -148,9 +149,9 @@
   --font-size-md: var(--font-size-m);
   --font-size-lg: var(--font-size-m);
   --font-size-title: var(--font-size-l);
-  /* 字の太さ。同梱する書体は Regular だけなので、強調は太さではなく色と位置で付ける */
-  --weight-medium: 400;
-  --weight-strong: 400;
+  /* 名前以外の字の太さ。強調は太さではなく色と位置で付ける */
+  --weight-medium: var(--weight-regular);
+  --weight-strong: var(--weight-regular);
 
   /*
    * --- 寸法の基準 ---

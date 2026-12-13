@@ -57,7 +57,22 @@ const realPaths = (paths) => Promise.all((Array.isArray(paths) ? paths : [paths]
 // CSS の -webkit-app-region: drag は Electron だけが効かせる。WebView2 でも計算値は読めるので、
 // 押された所が drag なら OS の窓移動を始める（ダブルクリックは最大化の切り替え。Windows の作法と同じ）。
 
+// 窓を動かしている間の知らせ。Rust からは動いている間だけ届くので、掴んだ瞬間はここから先に知らせる
+const movingListeners = new Set()
+let movingNow = false
+function setMoving(next) {
+  if (next === movingNow) return
+  movingNow = next
+  for (const listener of movingListeners) listener(next)
+}
+
+function onMoving(callback) {
+  movingListeners.add(callback)
+  return () => movingListeners.delete(callback)
+}
+
 function installDragRegions() {
+  subscribe('window:moving', (moving) => setMoving(Boolean(moving)))
   document.addEventListener(
     'mousedown',
     (event) => {
@@ -68,7 +83,11 @@ function installDragRegions() {
       if (event.detail === 2) {
         if (document.documentElement.dataset.window !== 'mini') invoke('window_toggle_maximize')
       } else {
+        setMoving(true)
         currentWindow().startDragging()
+        // 押しただけで動かさなかったときは Rust から知らせが来ないので、次にポインタが動いたら戻す
+        // （OS が窓を動かしている間はページにポインタの出来事が届かない）
+        setTimeout(() => document.addEventListener('mousemove', () => setMoving(false), { once: true }), 100)
       }
     },
     true
@@ -147,7 +166,7 @@ export function createTauriApi({ windowKind = 'main' } = {}) {
       setMiniAlwaysOnTop: (onTop) => void invoke('window_mini_on_top', { onTop: Boolean(onTop) }),
       onMiniHover: (callback) => subscribe('window:mini-hover', callback),
       onMiniShown: (callback) => subscribe('window:mini-shown', callback),
-      onMoving: (callback) => subscribe('window:moving', callback),
+      onMoving,
       // 最小化 / 最大化 / 閉じるはページ側で描いているので、OS のタイトルバーは使わない
       setTitleBar: () => {}
     },

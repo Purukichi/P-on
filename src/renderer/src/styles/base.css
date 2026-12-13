@@ -15,6 +15,7 @@ body {
   color: var(--color-text);
   font-family: var(--font-sans);
   font-size: var(--font-size-md);
+  font-weight: var(--weight-regular);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
   user-select: none;
@@ -28,6 +29,11 @@ input,
 textarea {
   user-select: text;
   font-family: inherit;
+}
+
+/* ボタンや入力欄は既定で太さを引き継がないので、本文の太さにそろえる */
+:is(button, input, textarea, select) {
+  font-weight: inherit;
 }
 
 /*
@@ -160,11 +166,11 @@ body::before {
 }
 
 /*
- * 書体は Figtree（欧文・数字）と Noto Sans JP（和文）の Regular だけを読み込んでいる。
- * 見出しや強調の既定の太字（700）は、ない太さを機械的に太らせた字になるので、Regular にそろえる
+ * 書体は Figtree（欧文・数字）と Noto Sans JP（和文）の Light と Medium だけを読み込んでいる。
+ * 見出しや強調の既定の太字（700）は、ない太さを機械的に太らせた字になるので、本文の太さにそろえる
  */
 :is(h1, h2, h3, h4, h5, h6, strong, b, th) {
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 /*

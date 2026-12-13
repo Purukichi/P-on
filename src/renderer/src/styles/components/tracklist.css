@@ -55,7 +55,9 @@
   white-space: nowrap;
 }
 
+/* 曲数は出さない（見出しの名前だけにする） */
 .tracklist__count {
+  display: none;
   font-family: var(--font-mono);
   font-size: var(--font-size-s);
   color: var(--color-text-faint);
@@ -434,7 +436,7 @@
 
 .track__field::placeholder {
   color: var(--color-text-faint);
-  font-weight: 400;
+  font-weight: var(--weight-regular);
 }
 
 .track__field:focus {
