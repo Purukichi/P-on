@@ -20,8 +20,8 @@ import {
  * 並べ替えのとき、まわりの行が場所を空けるのにかける時間。
  * 棚の横送り（およそ 250ms で着地）より、ほんの少しゆったり滑らせている。
  */
-const SLIDE_MS = 280
-const SLIDE_EASING = 'cubic-bezier(0.22, 0.61, 0.36, 1)'
+const SLIDE_MS = 380
+const SLIDE_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)'
 
 /** 短冊からふだんの行へ戻り終わるまでの見込み（CSS の transition に合わせる） */
 const SETTLE_MS = 260

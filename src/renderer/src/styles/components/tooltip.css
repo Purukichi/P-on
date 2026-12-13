@@ -17,7 +17,7 @@
   /* 「現在: …」のような 2 行の説明もそのまま出す */
   white-space: pre-line;
   pointer-events: none;
-  animation: tooltip-in 110ms ease-out;
+  animation: tooltip-in 200ms var(--ease-smooth);
 }
 
 .tooltip[hidden] {

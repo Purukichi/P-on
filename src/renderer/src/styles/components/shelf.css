@@ -7,7 +7,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding: var(--space-5) var(--page-gutter) var(--page-gutter);
+  /* 上は中段との間。余白の調整モックで決めた 24 px */
+  padding: 24px var(--page-gutter) var(--page-gutter);
   /* 面は body（アクリル + 半透明）に任せる。上の区画とは線を引かず、余白で分ける */
   background: transparent;
   /* カードが増えてもウィンドウ幅を押し広げない */

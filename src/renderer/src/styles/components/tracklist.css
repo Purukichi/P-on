@@ -27,14 +27,17 @@
   outline-offset: -2px;
 }
 
-/* 見出し。区画名と同じ高さに置く。下の行とは余白で分ける */
+/*
+ * 見出し。上端は左の札・中央の曲名と同じ高さ（列の上から --page-gutter）。
+ * 下の行とは余白で分ける
+ */
 .tracklist__head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
   margin: 0 var(--space-4);
-  padding: var(--space-4) 0 var(--space-3);
+  padding: var(--page-gutter) 0 var(--space-3);
 }
 
 /*
@@ -163,8 +166,8 @@
    * 戻りだけが一瞬で終わってしまう。
    */
   transition:
-    background 240ms ease,
-    opacity 180ms ease;
+    background var(--transition-fast),
+    opacity var(--transition-fast);
 }
 
 .track:hover {
@@ -206,7 +209,7 @@
    * 薄いところから現れると、置いたはずの短冊が透けて見えてしまう。
    */
   opacity: 1;
-  transition: background 240ms ease;
+  transition: background var(--transition-fast);
 }
 
 /*

@@ -89,7 +89,7 @@
 .volume__input {
   --fill: 0.8;
 
-  /* シークバーと同じ: 墨 30 % の 1 px の線に、値までを 2 px の墨の棒で重ねる。つまみは 2 × 8 px */
+  /* シークバーと同じ: 墨 30 % の 1 px の線に、値までを 2 px の墨の棒で重ねる。つまみは直径 8 px の丸 */
   appearance: none;
   width: 100%;
   height: 8px;
@@ -103,9 +103,14 @@
 
 .volume__input::-webkit-slider-thumb {
   appearance: none;
-  width: 2px;
+  width: 8px;
   height: 8px;
   border: none;
-  border-radius: 0;
+  border-radius: 50%;
   background: var(--color-text);
+  transition: transform var(--transition-fast);
+}
+
+.volume__input:hover::-webkit-slider-thumb {
+  transform: scale(1.25);
 }

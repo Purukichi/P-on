@@ -101,3 +101,61 @@
   height: 10px;
   display: block;
 }
+
+/*
+ * ---- ロゴ列をシンプルにする（28 px の帯） ----
+ * 面のあるボタンをやめ、ロゴ・音量・文字のボタン・アイコンをすべて地の上に直接置く。
+ * 大きさは 24 px の四角、アイコンは 14 px にそろえ、ポインタが乗ったときだけ墨 5 % の面を出す。
+ */
+.topbar {
+  gap: var(--space-3);
+}
+
+.topbar .brandmark {
+  height: 24px;
+}
+
+.topbar .brandmark__icon {
+  height: 14px;
+}
+
+.topbar .topbar__actions {
+  gap: 2px;
+}
+
+.topbar .iconbutton,
+.topbar .trashcan {
+  width: 24px;
+  height: 24px;
+  margin-left: 0;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.topbar .iconbutton .icon,
+.topbar .trashcan .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.topbar .button--text {
+  height: 24px;
+  padding: 0 var(--space-2);
+  color: var(--color-text);
+}
+
+.topbar .iconbutton:hover,
+.topbar .trashcan:hover,
+.topbar .button--text:hover:not(:disabled) {
+  background: var(--frost);
+}
+
+.topbar .caption__button {
+  color: var(--color-text);
+}
+
+/* 曲をドラッグしてきたときの強調は、上の透明な指定より優先する */
+.topbar .trashcan[data-dropping='true'] {
+  background: var(--color-danger);
+  color: var(--color-accent-contrast);
+}

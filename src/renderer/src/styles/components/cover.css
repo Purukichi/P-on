@@ -9,7 +9,11 @@
   flex-direction: column;
   /* 札もジャケットも左端でそろえる */
   align-items: flex-start;
-  justify-content: center;
+  /*
+   * 上詰め。中央・右の列も上詰めにしてあり、3 列の中身の上端（札・曲名・リストの見出し）が
+   * 窓の大きさによらず同じ高さにそろう
+   */
+  justify-content: flex-start;
   gap: var(--space-2);
   padding: var(--page-gutter);
   padding-right: calc(var(--block-gap) / 2);

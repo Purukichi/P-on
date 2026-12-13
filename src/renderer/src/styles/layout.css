@@ -1,0 +1,289 @@
+/*
+ * デスクトップ（Windows / Mac）の配置「カードで区切る」。
+ * 余白の調整モック（src/renderer/dev/spacing-tuner.html）で決めた形。
+ *
+ *   ┌──────────── 上部バー（ロゴ列） ────────────┐
+ *   │┌──────────────┐ ┌─ プレイヤー ─────────┐│
+ *   ││              │ └──────────────────────┘│
+ *   ││  ジャケット   │ ┌─ 曲のリスト ─────────┐│
+ *   ││  （正方形）   │ └──────────────────────┘│
+ *   ││              │ ┌─ ライブラリ ─────────┐│
+ *   │└──────────────┘ └──────────────────────┘│
+ *   └────────────────────────────────────────┘
+ *
+ * カードの間からは窓の地（アクリル）が透けて見え、それが区切りになる。線は引かない。
+ * 中段の .stage は display: contents で外し、ジャケット・プレイヤー・リスト・棚を
+ * .app のグリッドに直接並べる。
+ *
+ * ライブラリの「もっと見る」は、別の配置に組み替えず、ライブラリのカードを上へ伸ばして
+ * プレイヤーとリストのカードに重ねる（高さだけを動かすので、滑らかに伸び縮みする）。
+ *
+ * スマホ（data-platform='mobile'）は今までどおり base.css / compact.css / platform.css の配置。
+ */
+
+html:not([data-platform='mobile']) .app {
+  /* カード同士と、窓の縁との間 */
+  --card-gap: 8px;
+  /* カードとジャケットの角。カードの中の部品はこの半分 */
+  --card-radius: 6px;
+  --inner-radius: 3px;
+  /* カードの面。窓の地（半透明）より濃くして、間の透けと見分けられるようにする */
+  --card-bg: rgb(var(--cell-rgb) / 82%);
+  /* プレイヤーのカードの高さ（曲名・補足・シークバー・操作の 1 揃い） */
+  --np-h: 256px;
+  /*
+   * ジャケットの一辺。上部バーの下から窓の下端までの高さいっぱいにして、右のカードの列と
+   * 上下の端をそろえる。ただし右の列には最低 480 px を残す（狭い窓では、ジャケットの下が空く）
+   */
+  --side: min(
+    calc(100vh - var(--titlebar-height) - var(--card-gap) * 2),
+    calc(100vw - var(--card-gap) * 3 - 480px)
+  );
+  /* 右の列の幅 */
+  --right: calc(100vw - var(--side) - var(--card-gap) * 3);
+  /*
+   * ライブラリのジャケットの一辺。カードの中に横 4.5 枚が見える大きさ
+   * （カードの左右の余白 16 × 2 と、並びの左右の余白 8 × 2 を引き、間 12 × 4 を引いて 4.5 で割る）
+   */
+  --shelf-gap: 12px;
+  --shelf-art: calc((var(--right) - 48px - var(--shelf-gap) * 4) / 4.5);
+  /*
+   * ライブラリのカードの高さ。ジャケット 1 段ぶん。
+   * 130 = 上下の余白 12 + 10、道具の列 26、その下の間 10、並びの上下の余白 8 + 18、
+   *       ジャケットの下の名前と補足 45 と、端数の 1
+   */
+  --shelf-h: calc(var(--shelf-art) + 130px);
+
+  grid-template-columns: var(--side) minmax(0, 1fr);
+  grid-template-rows: var(--titlebar-height) var(--np-h) minmax(0, 1fr) var(--shelf-h);
+  gap: var(--card-gap);
+  padding: 0 var(--card-gap) var(--card-gap);
+}
+
+/* カードの間に窓の地が見えるよう、本文の地は薄くする（カードの面で濃さを持つ） */
+html:not([data-platform='mobile']) body {
+  background: rgb(var(--cell-rgb) / 25%);
+}
+
+/*
+ * ロゴ列は、窓の上端からカードの上端までの帯（ロゴ列の高さ + カードの間）の上下中央にそろえる。
+ * グリッドの 1 行目は 28 のままにして、帯の箱だけを下のカードとの間まで伸ばす
+ * （最小化 / 最大化 / 閉じるのホバーの四角も、この帯いっぱいに塗られる）
+ */
+html:not([data-platform='mobile']) .topbar {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  align-self: start;
+  height: calc(var(--titlebar-height) + var(--card-gap));
+}
+
+html:not([data-platform='mobile']) .stage {
+  display: contents;
+}
+
+/* ---- 左: ジャケット ---- */
+
+html:not([data-platform='mobile']) .cover {
+  position: relative;
+  grid-column: 1;
+  grid-row: 2 / 5;
+  align-self: start;
+  width: var(--side);
+  height: var(--side);
+  padding: 0;
+  justify-content: flex-end;
+  border-radius: var(--card-radius);
+  overflow: hidden;
+}
+
+/* 絵は枠いっぱい。下半分を暗くして、重ねたアルバムの札を読めるようにする */
+html:not([data-platform='mobile']) .cover__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  outline-offset: -2px;
+}
+
+html:not([data-platform='mobile']) .cover__frame::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 0;
+  background: linear-gradient(to bottom, rgb(0 0 0 / 0%), rgb(0 0 0 / 55%));
+  pointer-events: none;
+}
+
+html:not([data-platform='mobile']) .cover__frame[data-empty='true']::after {
+  display: none;
+}
+
+html:not([data-platform='mobile']) .cover__album {
+  position: relative;
+  z-index: 1;
+  margin: 0 0 14px 14px;
+  padding-left: var(--space-2);
+  border-radius: var(--inner-radius);
+  color: #fff;
+}
+
+html:not([data-platform='mobile']) .cover__album:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+html:not([data-platform='mobile']) .cover__album-art {
+  display: none;
+}
+
+html:not([data-platform='mobile']) .cover__album-sub {
+  color: rgb(255 255 255 / 80%);
+}
+
+/* 絵が無いときは暗くしないので、札は普段の色 */
+html:not([data-platform='mobile']) .cover:has(.cover__frame[data-empty='true']) .cover__album,
+html:not([data-platform='mobile']) .cover:has(.cover__frame[data-empty='true']) .cover__album-sub {
+  color: var(--color-text);
+}
+
+/* ---- 右: カード ---- */
+
+html:not([data-platform='mobile']) .nowplaying,
+html:not([data-platform='mobile']) .tracklist,
+html:not([data-platform='mobile']) .shelf {
+  grid-column: 2;
+  min-height: 0;
+  background: var(--card-bg);
+  border-radius: var(--card-radius);
+  overflow: hidden;
+}
+
+html:not([data-platform='mobile']) .nowplaying {
+  grid-row: 2;
+  justify-content: flex-start;
+  padding: 16px 20px 18px;
+}
+
+html:not([data-platform='mobile']) .nowplaying__meta,
+html:not([data-platform='mobile']) .nowplaying .seekbar,
+html:not([data-platform='mobile']) .nowplaying .transport {
+  max-width: none;
+}
+
+html:not([data-platform='mobile']) .nowplaying__title {
+  font-size: var(--font-size-l);
+}
+
+html:not([data-platform='mobile']) .nowplaying__format {
+  margin-bottom: var(--space-3);
+}
+
+html:not([data-platform='mobile']) .tracklist {
+  grid-row: 3;
+}
+
+html:not([data-platform='mobile']) .tracklist__head {
+  padding-top: 14px;
+}
+
+/*
+ * ライブラリ。2〜4 行目にまたがって置き、下にそろえて高さだけを決める。
+ * 普段は 1 段ぶん（--shelf-h）、リストを閉じているときはリストの場所まで、
+ * 「もっと見る」のときはプレイヤーの上端まで伸びて、上の 2 枚に重なる。
+ */
+html:not([data-platform='mobile']) .app .shelf {
+  position: relative;
+  z-index: 2;
+  grid-row: 2 / 5;
+  align-self: end;
+  height: var(--shelf-h);
+  padding: 12px 16px 10px;
+  gap: 10px;
+  transition:
+    height var(--transition-panel),
+    background var(--transition-theme);
+}
+
+html:not([data-platform='mobile']) .app:not([data-list='visible']) .shelf {
+  height: calc(100% - var(--np-h) - var(--card-gap));
+}
+
+html:not([data-platform='mobile']) .app[data-shelf-expanded='true'] .shelf {
+  height: 100%;
+  /* 下のカードに重ねるので、透けて見えないよう面を濃くする */
+  background: rgb(var(--cell-rgb));
+}
+
+html:not([data-platform='mobile']) .app .shelf .shelf__toolbar {
+  flex-wrap: wrap;
+  row-gap: var(--space-2);
+}
+
+html:not([data-platform='mobile']) .app .shelf .shelf__body {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+
+/* ジャケットは横 4.5 枚が見える大きさ */
+html:not([data-platform='mobile']) .app .shelf[data-view='grid'] .shelf__list {
+  grid-auto-columns: var(--shelf-art);
+  gap: 16px var(--shelf-gap);
+}
+
+/* ---- カードの中の部品も、カードの半分の丸みにそろえる ---- */
+
+html:not([data-platform='mobile']) :is(
+    .button,
+    .iconbutton,
+    .transport__button,
+    .track,
+    .track__action,
+    .track__field,
+    .tracklist__edit,
+    .viewswitch,
+    .card__art,
+    .card__check,
+    .card__badge,
+    .loudness,
+    .brandmark,
+    .trashcan,
+    .search,
+    .field__input,
+    .menu,
+    .menu__item,
+    .tooltip,
+    .about,
+    .dialog,
+    .selectionbar,
+    .toast
+  ) {
+  border-radius: var(--inner-radius);
+}
+
+html:not([data-platform='mobile']) :is(.menu, .about, .dialog, .tooltip) {
+  border-radius: var(--card-radius);
+}
+
+html:not([data-platform='mobile']) .viewswitch {
+  overflow: hidden;
+}
+
+/* 曲の行は左右に少し余白を取り、丸めた面がカードの縁に付かないようにする */
+html:not([data-platform='mobile']) .tracklist .track {
+  margin: 0 var(--space-2);
+}
+
+/*
+ * 「もっと見る」で広げたときは、ジャケットを左から右へ折り返して並べ、縦にたどる
+ * （横 1 段のときの「列ごとに下へ積む」並びのままだと、縦 1 列になってしまうため）
+ */
+html:not([data-platform='mobile']) .app .shelf[data-expanded='true'][data-view='grid'] .shelf__list {
+  grid-auto-flow: row;
+  grid-template-rows: none;
+  grid-template-columns: repeat(auto-fill, var(--shelf-art));
+}
+
+html:not([data-platform='mobile']) .app .shelf[data-expanded='true'][data-view='grid'] .shelf__body {
+  overflow-x: hidden;
+  overflow-y: auto;
+}

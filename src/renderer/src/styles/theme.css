@@ -47,10 +47,14 @@
   --color-border: rgb(var(--ink-rgb) / 12%);
   --color-border-strong: rgb(var(--ink-rgb) / 30%);
 
-  /* --- 文字（ink / ink2 = 地へ 28 % / ink3 = 地へ 40 %） --- */
+  /*
+   * --- 文字 ---
+   * 文字の色は墨 1 色にそろえる（muted / faint も同じ色）。差は大きさと位置で付ける。
+   * 入力欄の見本の文字（placeholder）と押せないボタンだけ、base.css で薄くしている
+   */
   --color-text: #141414;
-  --color-text-muted: #515152;
-  --color-text-faint: #6b6c6d;
+  --color-text-muted: var(--color-text);
+  --color-text-faint: var(--color-text);
 
   /* --- 墨の面（選ばれている・オンの所、決定ボタン） --- */
   --color-ink: #141414;
@@ -149,9 +153,10 @@
   /**
    * 窓の外周に取るセーフティエリア。ここには何も置かない（区切り線も引かない）。
    * 上部バー・中段・棚はすべてこの内側に収める。
-   * 無垢に合わせて 30 にしたこともあるが、20 のほうが釣り合いがよいので 20 に戻した。
+   * 余白の調整モック（src/renderer/dev/spacing-tuner.html）で決めた値。外周は帯を取らず、
+   * 窓の縁からの間隔は --page-gutter だけで取る。
    */
-  --safe-area: 20px;
+  --safe-area: 0px;
   /**
    * 上辺は空けない。上部バー（ロゴ列）を窓の上端から始め、
    * 最小化 / 最大化 / 閉じるのホバーの四角が窓の上端からバーの下の線までを埋めるようにする
@@ -159,9 +164,9 @@
    */
   --safe-area-top: 0px;
   /** セーフティエリアの内側から、各区画の中身までの余白（窓の縁からは --safe-area + これ） */
-  --page-gutter: 10px;
+  --page-gutter: 4px;
   /** ブロック同士の間隔 */
-  --block-gap: 40px;
+  --block-gap: 16px;
   /** アイコンボタンなど、小さな正方形の一辺 */
   --control-size: 30px;
   /** 再生中の情報（タイトル・シークバー・音量バー）を揃える幅 */
@@ -174,14 +179,22 @@
 
   /* --- その他 --- */
   /*
-   * 上部バー（ロゴ列）の高さ。窓の y 0〜40 に置く。
-   * ロゴ・音量・ボタン・最小化 / 最大化 / 閉じるはすべてこの行の中央（窓の y 20）にそろえる。
+   * 上部バー（ロゴ列）の高さ。窓の y 0〜28 に置く。
+   * ロゴ・音量・ボタン・最小化 / 最大化 / 閉じるはすべてこの行の中央（窓の y 14）にそろえる。
    */
-  --titlebar-height: 40px;
+  --titlebar-height: 28px;
   /* 最小化 / 最大化 / 閉じるボタン（自前で描く。40 × 3） */
   --caption-width: 120px;
-  --transition-fast: 130ms cubic-bezier(0.22, 0.61, 0.36, 1);
-  --transition-theme: 240ms ease;
+  /*
+   * 動きの速さ。どれも「速く動き出して、ゆっくり止まる」曲線にそろえる。
+   *   fast  … ホバーや押したときの色・大きさ（以前の 130 ms は速すぎたので倍近くに）
+   *   panel … カードが伸び縮みする、メニューが開くなど、面ごと動くもの
+   *   theme … 昼夜の切り替えで色が変わるもの
+   */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 240ms var(--ease-smooth);
+  --transition-panel: 420ms var(--ease-smooth);
+  --transition-theme: 360ms ease;
 }
 
 /* EBNE1 ダーク: 地 #161715、墨 #E7E8E4。灰色の文字はライトと同じ比で混ぜる */
@@ -190,8 +203,6 @@
   --ink-rgb: 231 232 228;
 
   --color-text: #e7e8e4;
-  --color-text-muted: #adaeaa;
-  --color-text-faint: #939491;
 
   --color-ink: #e7e8e4;
   --color-ink-contrast: #161715;

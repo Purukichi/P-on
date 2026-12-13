@@ -14,7 +14,7 @@
   /* 下の文字が透けて重ならないよう、ここは単色で塗る（theme.css の --glass-bg） */
   background: var(--glass-bg);
   box-shadow: var(--panel-shadow);
-  animation: menu-in 110ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  animation: menu-in 220ms var(--ease-smooth);
 }
 
 .menu[hidden] {

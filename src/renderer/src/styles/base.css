@@ -30,6 +30,15 @@ textarea {
   font-family: inherit;
 }
 
+/*
+ * 文字の色は墨 1 色にそろえてある（theme.css）。入力欄の見本の文字だけは、
+ * 打ち込んだ文字と見分けられるよう同じ墨を薄くして出す
+ */
+::placeholder {
+  color: var(--color-text);
+  opacity: 0.45;
+}
+
 /* キーボードでたどっている所は墨の 2 px の線（アクセントは塗りの印にだけ使う） */
 :focus-visible {
   outline: 2px solid var(--color-ink);

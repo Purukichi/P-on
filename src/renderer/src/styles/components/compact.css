@@ -3,43 +3,43 @@
  * メインの再生画面を上部の 1 行に畳んで、空いた分を棚に譲る。
  * （畳まないと、棚とジャケットが同じ場所を取り合って重なってしまう）
  */
-.app[data-shelf-expanded='true'] {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] {
   grid-template-rows: var(--titlebar-height) auto minmax(0, 1fr);
 }
 
-.app[data-shelf-expanded='true'] .stage {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .stage {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
 /* 右のリストは棚に場所を譲る */
-.app[data-shelf-expanded='true'] .tracklist {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .tracklist {
   display: none;
 }
 
 /* ジャケットは小さなサムネイルに */
-.app[data-shelf-expanded='true'] .cover {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .cover {
   padding: var(--space-3) 0 var(--space-3) var(--space-6);
 }
 
 /*
  * 1 行に畳んだ幅では札を置く余地がないので、このときだけ引っ込める。
  */
-.app[data-shelf-expanded='true'] .cover__album {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .cover__album {
   display: none;
 }
 
-.app[data-shelf-expanded='true'] .cover__frame {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .cover__frame {
   width: 56px;
   height: 56px;
   border-radius: 0;
 }
 
-.app[data-shelf-expanded='true'] .cover__placeholder svg {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .cover__placeholder svg {
   width: 26px;
   height: 26px;
 }
 
-.app[data-shelf-expanded='true'] .cover__hint {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .cover__hint {
   display: none;
 }
 
@@ -53,7 +53,7 @@
  * 列だけ指定すると、3 番目の操作ボタンを 1 行目に置こうとした時点で
  * 自動配置のカーソルが 2 列目を通り過ぎており、2 行目に落ちてしまう。
  */
-.app[data-shelf-expanded='true'] .nowplaying {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .nowplaying {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-rows: auto;
@@ -64,11 +64,11 @@
   padding: var(--space-3) var(--space-6) var(--space-3) var(--space-5);
 }
 
-.app[data-shelf-expanded='true'] .nowplaying__format {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .nowplaying__format {
   display: none;
 }
 
-.app[data-shelf-expanded='true'] .nowplaying__meta {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .nowplaying__meta {
   grid-column: 1;
   grid-row: 1;
   display: flex;
@@ -79,17 +79,17 @@
   max-width: none;
 }
 
-.app[data-shelf-expanded='true'] .nowplaying__title {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .nowplaying__title {
   font-size: var(--font-size-lg);
   max-width: none;
 }
 
-.app[data-shelf-expanded='true'] .nowplaying__artist {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .nowplaying__artist {
   font-size: var(--font-size-xs);
   max-width: none;
 }
 
-.app[data-shelf-expanded='true'] .transport {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .transport {
   grid-column: 2;
   grid-row: 1;
   margin-top: 0;
@@ -99,7 +99,7 @@
 }
 
 /* 展開時は 4 つとも同じ大きさ。再生ボタンは塗りつぶしだけで見分ける */
-.app[data-shelf-expanded='true'] .transport__button {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .transport__button {
   width: 30px;
   height: 30px;
 }
@@ -110,7 +110,7 @@
  * 肝心の線が時間のぶんだけ上にずれて見える。
  * コンパクト時は時間をバーの左右に逃がし、線そのものを中心軸に乗せる。
  */
-.app[data-shelf-expanded='true'] .seekbar {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .seekbar {
   grid-column: 3;
   grid-row: 1;
   width: 100%;
@@ -122,21 +122,21 @@
 }
 
 /* 2 つの時間を .seekbar の列に直接並べる（入れ物は畳む） */
-.app[data-shelf-expanded='true'] .seekbar__times {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .seekbar__times {
   display: contents;
 }
 
-.app[data-shelf-expanded='true'] .seekbar__time--current {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .seekbar__time--current {
   grid-column: 1;
   grid-row: 1;
 }
 
-.app[data-shelf-expanded='true'] .seekbar__input {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .seekbar__input {
   grid-column: 2;
   grid-row: 1;
 }
 
-.app[data-shelf-expanded='true'] .seekbar__time:not(.seekbar__time--current) {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .seekbar__time:not(.seekbar__time--current) {
   grid-column: 3;
   grid-row: 1;
 }
@@ -147,12 +147,12 @@
  * はみ出した分が .shelf の overflow: hidden で切り落とされる。
  * flex で余りを受け取り、min-height: 0 で縮めるようにする。
  */
-.app[data-shelf-expanded='true'] .shelf__body {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .shelf__body {
   max-height: none;
   flex: 1;
   min-height: 0;
 }
 
-.app[data-shelf-expanded='true'] .shelf {
+html[data-platform='mobile'] .app[data-shelf-expanded='true'] .shelf {
   min-height: 0;
 }

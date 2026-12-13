@@ -6,7 +6,8 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
+  /* 上詰め。左のジャケットの札・右のリストの見出しと上端をそろえる（cover.css と同じ） */
+  justify-content: flex-start;
   gap: var(--space-3);
   padding: var(--page-gutter);
   padding-left: calc(var(--block-gap) * 1.5);

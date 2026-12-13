@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <title>余白の調整モック</title>
+    <!--
+      外周の余白を、実際の画面（index.html）を見ながら動かすための開発用ページ。
+      配布物には入らない（electron-vite / vite.mobile の入力は index.html と mini.html だけ）。
+
+      開き方: npm run mobile:dev を起動し、http://localhost:5173/dev/spacing-tuner.html
+      値はこのページの localStorage に残る。決まったら「数値をコピー」で書き出す。
+    -->
+    <style>
+      :root {
+        --ink: #141414;
+        --ink2: #515152;
+        --ground: #eeeff2;
+        --tint: rgb(20 20 20 / 5%);
+        --tint-hi: rgb(20 20 20 / 10%);
+        --line: rgb(20 20 20 / 30%);
+        --accent: #ff4d0f;
+        font-family: 'Figtree', 'Noto Sans JP', 'Yu Gothic UI', system-ui, sans-serif;
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        display: grid;
+        grid-template-columns: 300px minmax(0, 1fr);
+        background: var(--ground);
+        color: var(--ink);
+        font-size: 12px;
+      }
+
+      /* ---- 調整パネル ---- */
+      .panel {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        padding: 24px 20px;
+        overflow-y: auto;
+      }
+      .panel h1 {
+        margin: 0;
+        font-size: 12px;
+        font-weight: 400;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+      }
+      .group { display: grid; gap: 14px; }
+      .group__name {
+        margin: 0;
+        font-size: 10px;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: var(--ink2);
+      }
+      .knob { display: grid; gap: 6px; }
+      .knob__head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+      .knob__label { font-size: 12px; }
+      .knob__hint { display: block; font-size: 10px; color: var(--ink2); }
+      .knob__value {
+        width: 52px;
+        padding: 3px 6px;
+        border: none;
+        background: var(--tint);
+        color: var(--ink);
+        font: inherit;
+        font-variant-numeric: tabular-nums;
+        text-align: right;
+      }
+      .knob__value:focus { outline: 1px solid var(--ink); outline-offset: -1px; }
+      .knob[data-changed='true'] .knob__label::after { content: ' *'; color: var(--ink2); }
+
+      input[type='range'] {
+        --fill: 0;
+        appearance: none;
+        width: 100%;
+        height: 12px;
+        margin: 0;
+        background:
+          linear-gradient(var(--ink), var(--ink)) left center / calc(var(--fill) * 100%) 2px no-repeat,
+          linear-gradient(var(--line), var(--line)) left center / 100% 1px no-repeat;
+        cursor: pointer;
+      }
+      input[type='range']::-webkit-slider-thumb {
+        appearance: none;
+        width: 2px;
+        height: 12px;
+        background: var(--ink);
+      }
+
+      .row { display: flex; flex-wrap: wrap; gap: 4px; }
+      .chip {
+        padding: 6px 10px;
+        border: none;
+        background: var(--tint);
+        color: var(--ink);
+        font: inherit;
+        cursor: pointer;
+      }
+      .chip:hover { background: var(--tint-hi); }
+      .chip[aria-pressed='true'] { background: var(--ink); color: var(--ground); }
+
+      .output {
+        margin: 0;
+        padding: 10px 12px;
+        background: var(--tint);
+        font-family: ui-monospace, Consolas, monospace;
+        font-size: 11px;
+        line-height: 1.7;
+        white-space: pre-wrap;
+        user-select: all;
+      }
+      .note { margin: 0; font-size: 10px; line-height: 1.6; color: var(--ink2); }
+
+      /* ---- 実際の画面 ---- */
+      .stagearea {
+        position: relative;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+        /* 窓の後ろのデスクトップの代わり。アクリルの透け具合を見るための壁紙 */
+        background: var(--wallpaper);
+      }
+      .frame {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        border: none;
+        background: transparent;
+        /* Windows のアクリルの代わり。窓の後ろの壁紙をぼかして透かす */
+        backdrop-filter: blur(40px) saturate(1.15);
+        transform-origin: center;
+        box-shadow: 0 0 0 1px rgb(0 0 0 / 25%), 0 18px 50px rgb(0 0 0 / 30%);
+      }
+      .size {
+        position: absolute;
+        right: 12px;
+        bottom: 10px;
+        font-size: 10px;
+        color: rgb(255 255 255 / 85%);
+        font-variant-numeric: tabular-nums;
+      }
+      /* 外周の帯をうっすら色付けして、どこが余白かを見せる（オン / オフできる） */
+    </style>
+  </head>
+  <body>
+    <aside class="panel">
+      <h1>余白の調整</h1>
+
+      <section class="group" id="knobs">
+        <p class="group__name">寸法</p>
+      </section>
+
+      <section class="group">
+        <p class="group__name">窓の大きさ</p>
+        <div class="row" id="sizes"></div>
+      </section>
+
+      <section class="group">
+        <p class="group__name">表示</p>
+        <div class="row">
+          <button class="chip" type="button" id="theme" aria-pressed="false">ナイト</button>
+          <button class="chip" type="button" id="guides" aria-pressed="false">カードの縁を示す</button>
+          <button class="chip" type="button" id="list" aria-pressed="true">右のリスト</button>
+        </div>
+        <div class="row">
+          <button class="chip" type="button" data-wall="0" aria-pressed="true">壁紙 1</button>
+          <button class="chip" type="button" data-wall="1" aria-pressed="false">壁紙 2</button>
+          <button class="chip" type="button" data-wall="2" aria-pressed="false">壁紙 3</button>
+        </div>
+      </section>
+
+      <section class="group">
+        <p class="group__name">決まった数値</p>
+        <pre class="output" id="output"></pre>
+        <div class="row">
+          <button class="chip" type="button" id="copy">数値をコピー</button>
+          <button class="chip" type="button" id="reset">今のコードの値に戻す</button>
+          <button class="chip" type="button" id="seed">見本の曲を入れる</button>
+          <button class="chip" type="button" id="covers">見本のジャケットを付ける</button>
+        </div>
+        <p class="note">
+          * が付いた項目が今のコードの値から変えたものです。コピーした数値をそのまま伝えてください。
+          曲が無いと棚が空になるので、最初に「見本の曲を入れる」を押してください（このブラウザの中だけに入ります）。
+        </p>
+      </section>
+    </aside>
+
+    <main class="stagearea" id="stagearea">
+      <iframe class="frame" id="frame" src="../index.html" title="PMP1"></iframe>
+      <span class="size" id="sizeLabel"></span>
+    </main>
+
+    <script type="module">
+      /** 動かせる値。base は今のコード（theme.css / layout.css）の値 */
+      const KNOBS = [
+        { key: '--card-gap', label: 'カードの間', hint: 'カード同士と、窓の縁との間', min: 2, max: 32, base: 8 },
+        { key: '--card-radius', label: '角丸', hint: 'カードとジャケットの角。カードの中の部品はこの半分', min: 0, max: 32, base: 6 },
+        { key: '--page-gutter', label: '区画の内側', hint: 'ロゴの列の左端など', min: 0, max: 32, base: 4 },
+        { key: '--titlebar-height', label: 'ロゴの列の高さ', hint: 'ロゴ・音量・窓のボタンが並ぶ行', min: 24, max: 56, base: 28 }
+      ]
+      const SIZES = [
+        [1024, 700], [1280, 800], [1440, 900], [1920, 1080]
+      ]
+      const WALLS = [
+        'linear-gradient(135deg, #5d7896, #d2a77a)',
+        'linear-gradient(160deg, #1e2a3a, #4a3a2a)',
+        'radial-gradient(circle at 30% 30%, #9db7a0, #33433a)'
+      ]
+      const STORE = 'pmp1.spacing-tuner.v2'
+
+      const saved = JSON.parse(localStorage.getItem(STORE) ?? '{}')
+      const state = {
+        values: Object.fromEntries(KNOBS.map((k) => [k.key, saved.values?.[k.key] ?? k.base])),
+        size: saved.size ?? [1280, 800],
+        night: saved.night ?? false,
+        guides: saved.guides ?? false,
+        list: saved.list ?? true,
+        wall: saved.wall ?? 0
+      }
+
+      const frame = document.getElementById('frame')
+      const stagearea = document.getElementById('stagearea')
+      const output = document.getElementById('output')
+      const save = () => localStorage.setItem(STORE, JSON.stringify(state))
+
+      // ---- つまみ ----
+      const knobsEl = document.getElementById('knobs')
+      const knobEls = new Map()
+      for (const k of KNOBS) {
+        const wrap = document.createElement('div')
+        wrap.className = 'knob'
+        wrap.innerHTML = `
+          <div class="knob__head">
+            <span><span class="knob__label">${k.label}</span><span class="knob__hint">${k.hint}</span></span>
+            <input class="knob__value" type="number" min="${k.min}" max="${k.max}" step="1" />
+          </div>
+          <input type="range" min="${k.min}" max="${k.max}" step="1" aria-label="${k.label}" />`
+        const [num, range] = [wrap.querySelector('.knob__value'), wrap.querySelector('input[type=range]')]
+        const set = (v) => {
+          v = Math.round(Number(v))
+          if (!Number.isFinite(v)) return
+          state.values[k.key] = v
+          apply()
+        }
+        num.addEventListener('input', () => set(num.value))
+        range.addEventListener('input', () => set(range.value))
+        knobsEl.append(wrap)
+        knobEls.set(k.key, { wrap, num, range, k })
+      }
+
+      // ---- 窓の大きさ ----
+      const sizesEl = document.getElementById('sizes')
+      for (const [w, h] of SIZES) {
+        const b = document.createElement('button')
+        b.className = 'chip'
+        b.type = 'button'
+        b.textContent = `${w} × ${h}`
+        b.addEventListener('click', () => {
+          state.size = [w, h]
+          apply()
+        })
+        sizesEl.append(b)
+      }
+
+      document.getElementById('theme').addEventListener('click', () => { state.night = !state.night; apply() })
+      document.getElementById('guides').addEventListener('click', () => { state.guides = !state.guides; apply() })
+      document.getElementById('list').addEventListener('click', () => { state.list = !state.list; apply() })
+      document.querySelectorAll('[data-wall]').forEach((b) =>
+        b.addEventListener('click', () => { state.wall = Number(b.dataset.wall); apply() })
+      )
+      document.getElementById('reset').addEventListener('click', () => {
+        for (const k of KNOBS) state.values[k.key] = k.base
+        apply()
+      })
+      document.getElementById('copy').addEventListener('click', async (e) => {
+        await navigator.clipboard.writeText(output.textContent)
+        e.target.textContent = 'コピーしました'
+        setTimeout(() => (e.target.textContent = '数値をコピー'), 1400)
+      })
+      document.getElementById('seed').addEventListener('click', seed)
+      document.getElementById('covers').addEventListener('click', covers)
+
+      new ResizeObserver(() => fit()).observe(stagearea)
+      frame.addEventListener('load', () => {
+        prepareFrame()
+        apply()
+      })
+
+      // ---- 画面へ当てる ----
+
+      function apply() {
+        save()
+        // パネル
+        for (const { wrap, num, range, k } of knobEls.values()) {
+          const v = state.values[k.key]
+          if (document.activeElement !== num) num.value = v
+          range.value = v
+          range.style.setProperty('--fill', (v - k.min) / (k.max - k.min))
+          wrap.dataset.changed = String(v !== k.base)
+        }
+        sizesEl.querySelectorAll('.chip').forEach((b, i) =>
+          b.setAttribute('aria-pressed', String(SIZES[i][0] === state.size[0] && SIZES[i][1] === state.size[1]))
+        )
+        document.getElementById('theme').setAttribute('aria-pressed', String(state.night))
+        document.getElementById('guides').setAttribute('aria-pressed', String(state.guides))
+        document.getElementById('list').setAttribute('aria-pressed', String(state.list))
+        document.querySelectorAll('[data-wall]').forEach((b) =>
+          b.setAttribute('aria-pressed', String(Number(b.dataset.wall) === state.wall))
+        )
+        stagearea.style.setProperty('--wallpaper', WALLS[state.wall])
+        output.textContent = describe()
+
+        // 窓
+        frame.style.width = `${state.size[0]}px`
+        frame.style.height = `${state.size[1]}px`
+        fit()
+
+        const doc = frame.contentDocument
+        if (!doc?.documentElement) return
+        const root = doc.documentElement
+        // インラインの指定は、responsive.css の @media で上書きされる :root の値よりも強い
+        for (const k of KNOBS) {
+          root.style.setProperty(k.key, `${state.values[k.key]}px`)
+          doc.getElementById('app')?.style.setProperty(k.key, `${state.values[k.key]}px`)
+        }
+        root.dataset.theme = state.night ? 'night' : 'light'
+        let style = doc.getElementById('tuner-style')
+        if (!style) {
+          style = doc.createElement('style')
+          style.id = 'tuner-style'
+          doc.head.append(style)
+        }
+        style.textContent = `
+          ${state.guides ? `
+            /* 各カードとロゴの列の縁を点線で示す */
+            .topbar, .cover, .nowplaying, .tracklist, .shelf { outline: 1px dashed rgb(255 77 15 / 90%); outline-offset: -1px; }
+          ` : ''}`
+        const app = doc.getElementById('app')
+        if (app && doc.querySelector('.track')) app.dataset.list = state.list ? 'visible' : 'hidden'
+      }
+
+      /** iframe の中を、Windows の窓に見えるよう整える */
+      function prepareFrame() {
+        const doc = frame.contentDocument
+        // モバイル用の配色の上書き（不透明・自前の外周なし）を外し、Windows と同じ見た目にする。
+        // アプリの起動処理があとから 'mobile' を書き戻すので、書き換わるたびに戻す
+        const forceWin = () => {
+          if (doc.documentElement.dataset.platform !== 'win32') doc.documentElement.dataset.platform = 'win32'
+        }
+        forceWin()
+        new frame.contentWindow.MutationObserver(forceWin).observe(doc.documentElement, {
+          attributes: true,
+          attributeFilter: ['data-platform']
+        })
+        // 開いた直後は最初のアルバムを選び、右のリストを出しておく
+        // （棚のカードは読み込みのあとに並ぶので、出てくるまで最大 5 秒待つ）
+        let tries = 0
+        const openFirst = () => {
+          const card = doc.querySelector('[data-collection-id]')
+          if (!card && tries++ < 25) return setTimeout(openFirst, 200)
+          if (card && state.list && doc.getElementById('app')?.dataset.list !== 'visible') card.click()
+          setTimeout(apply, 200)
+        }
+        openFirst()
+      }
+
+      /** 窓を、見える範囲に収まるよう縮める（拡大はしない） */
+      function fit() {
+        const pad = 48
+        const scale = Math.min(1, (stagearea.clientWidth - pad) / state.size[0], (stagearea.clientHeight - pad) / state.size[1])
+        frame.style.transform = `translate(-50%, -50%) scale(${scale})`
+        document.getElementById('sizeLabel').textContent =
+          `${state.size[0]} × ${state.size[1]}  ·  表示倍率 ${Math.round(scale * 100)} %`
+      }
+
+      /** 見本のジャケット（色の面に大きな文字）を作って、見本のアルバムに付ける */
+      async function covers() {
+        const api = frame.contentWindow?.hamon?.library
+        if (!api) return
+        const looks = {
+          'Field Notes': ['#ff4d0f', '#2a1208'],
+          'After Dark': ['#1d2b4a', '#e7e8e4'],
+          'Quiet Hours': ['#c9c3b6', '#141414'],
+          Signal: ['#2ed67f', '#0f2418']
+        }
+        for (const [name, [bg, ink]] of Object.entries(looks)) {
+          const c = document.createElement('canvas')
+          c.width = c.height = 800
+          const g = c.getContext('2d')
+          g.fillStyle = bg
+          g.fillRect(0, 0, 800, 800)
+          g.fillStyle = ink
+          g.beginPath()
+          g.arc(470, 380, 230, 0, Math.PI * 2)
+          g.globalAlpha = 0.85
+          g.fill()
+          g.globalAlpha = 1
+          g.font = '700 64px Figtree, sans-serif'
+          g.fillStyle = bg === '#c9c3b6' ? '#141414' : '#ffffff'
+          g.fillText(name.toUpperCase(), 48, 110)
+          const blob = await new Promise((r) => c.toBlob(r, 'image/png'))
+          await api.setAlbumCover(name, new File([blob], `${name}.png`, { type: 'image/png' }))
+        }
+        frame.contentWindow.location.reload()
+      }
+
+      function describe() {
+        const lines = KNOBS.map((k) => {
+          const v = state.values[k.key]
+          return `${k.key}: ${v}px${v === k.base ? '' : `  （今 ${k.base}px）`}`
+        })
+        return lines.join('\n') + `\n確かめた窓: ${state.size[0]} × ${state.size[1]}`
+      }
+
+      // ---- 見本の曲 ----
+
+      /** 無音の短い WAV を作る（棚とリストを埋めるためだけ） */
+      function silentWav(seconds) {
+        const rate = 8000, n = rate * seconds
+        const buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf)
+        const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)))
+        w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ')
+        v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true)
+        v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true)
+        w(36, 'data'); v.setUint32(40, n * 2, true)
+        return buf
+      }
+
+      async function seed() {
+        const api = frame.contentWindow?.hamon?.library
+        if (!api) return
+        const albums = [
+          ['Field Notes', 'Purukichi', ['Morning Glass', 'Static Bloom', 'Low Tide', 'Paper Moon']],
+          ['After Dark', 'Hiyama', ['Orbit', 'Night Bus', 'Neon Rain']],
+          ['Quiet Hours', 'Purukichi', ['Hush', 'Window Seat']],
+          ['Signal', 'Hiyama', ['Carrier', 'Relay']]
+        ]
+        for (const [album, artist, titles] of albums) {
+          const files = titles.map((t, i) => new File([silentWav(4 + i)], `${t}.wav`, { type: 'audio/wav' }))
+          const { added } = await api.import(files)
+          for (const id of added) await api.updateTrack(id, { album, artist })
+        }
+        frame.contentWindow.location.reload()
+      }
+
+      apply()
+    </script>
+  </body>
+</html>

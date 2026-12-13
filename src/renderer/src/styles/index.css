@@ -19,6 +19,7 @@
 @import './components/tracklist.css';
 @import './components/shelf.css';
 @import './components/compact.css';
+@import './layout.css';
 @import './components/menu.css';
 @import './components/tooltip.css';
 @import './components/artist.css';

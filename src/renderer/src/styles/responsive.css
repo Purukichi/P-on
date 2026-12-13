@@ -12,9 +12,7 @@
 /* ふつうのノート PC の縦（768〜900 くらい）で、まず余白を削る */
 @media (height < 860px) {
   :root {
-    /* 外周のセーフティエリア（20）は削らず、その内側の余白だけを詰める */
-    --page-gutter: 10px;
-    --block-gap: 40px;
+    /* 外周のセーフティエリアは削らず、その内側の余白だけを詰める（区画の内側とブロックの間は既定のまま） */
   }
 
   .nowplaying__title {
@@ -31,7 +29,7 @@
 @media (height < 720px) {
   :root {
     --page-gutter: 4px;
-    --block-gap: 24px;
+    --block-gap: 12px;
   }
 
   .nowplaying {

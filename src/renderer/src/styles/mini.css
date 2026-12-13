@@ -282,13 +282,19 @@ body {
   cursor: pointer;
 }
 
+/* つまみはメインと同じく丸。シークは直径 12 px、音量は 8 px */
 .mini__range::-webkit-slider-thumb {
   appearance: none;
-  width: 4px;
+  width: 12px;
   height: 12px;
   border: none;
-  border-radius: 0;
+  border-radius: 50%;
   background: var(--color-text);
+  transition: transform var(--transition-fast);
+}
+
+.mini__range:hover::-webkit-slider-thumb {
+  transform: scale(1.25);
 }
 
 .mini__range:disabled {
@@ -387,5 +393,6 @@ body {
 
 /* 音量のつまみはメインの音量と同じく 4 × 6 px（シークの半分の高さ） */
 .mini__range--volume::-webkit-slider-thumb {
-  height: 6px;
+  width: 8px;
+  height: 8px;
 }
