@@ -38,5 +38,10 @@ if (__P_ON_MOBILE__) {
     if (event.target.closest('[data-el="shelf-list"], .tracklist, [data-el="trash"]')) event.preventDefault()
   })
 }
+// Tauri 版。Rust 側のコマンドに同じ形の API をつなぐ（Electron と mobile では読み込まない）
+if (!window.hamon && window.__TAURI__) {
+  const { createTauriApi } = await import('./tauri-api.js')
+  window.hamon = createTauriApi({ windowKind: 'main' })
+}
 if (!window.hamon) throw new Error('PMP1 failed to start. Please restart the app.')
 document.documentElement.dataset.platform = window.hamon.platform ?? 'desktop'

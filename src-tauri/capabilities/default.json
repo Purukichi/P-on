@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "メインとミニの窓が使う権限（窓を掴んで動かす、知らせを受ける）",
+  "windows": ["main", "mini"],
+  "permissions": ["core:default", "core:window:allow-start-dragging"]
+}

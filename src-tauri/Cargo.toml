@@ -1,0 +1,27 @@
+[package]
+name = "pmp1"
+version = "2.1.7"
+description = "PMP1 の Tauri 版。画面は Electron 版と同じ src/renderer、中身は Rust"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+lofty = "0.22"
+uuid = { version = "1", features = ["v4"] }
+sha2 = "0.10"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+dirs = "5"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"

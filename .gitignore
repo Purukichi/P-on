@@ -41,3 +41,7 @@ Thumbs.db
 generated/
 deliveries/
 catalog/*.zip
+
+# Tauri 版
+src-tauri/target/
+src-tauri/gen/

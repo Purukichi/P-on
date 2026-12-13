@@ -1,3 +1,4 @@
+import './platform/tauri-mini.js'
 import './styles/mini.css'
 import { formatTime } from './utils/time.js'
 import { pick, setMarqueeText } from './ui/dom.js'
