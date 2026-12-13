@@ -628,3 +628,35 @@ html:not([data-platform='mobile']) .app .shelf .search__input::placeholder {
 html:not([data-platform='mobile']) .app .shelf .search:focus-within {
   border-color: var(--color-text);
 }
+
+/*
+ * ---- 窓を動かす印 ----
+ * 右上のカードの中央に、横 3 × 縦 2 の点を置く（このカードの空いた所を掴むと窓が動く）。
+ * 点は直径 2 の小さな丸で、中心の間隔は横・縦とも 4。輪郭がにじまないよう、SVG の円を型（mask）にして
+ * 墨で塗る。カードにポインタを乗せると少し濃くなる
+ */
+html:not([data-platform='mobile']) .topbar {
+  position: relative;
+}
+
+html:not([data-platform='mobile']) .topbar__grip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 6px;
+  transform: translate(-50%, -50%);
+  background: var(--color-text);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cg fill='%23000'%3E%3Ccircle cx='1' cy='1' r='1'/%3E%3Ccircle cx='5' cy='1' r='1'/%3E%3Ccircle cx='9' cy='1' r='1'/%3E%3Ccircle cx='1' cy='5' r='1'/%3E%3Ccircle cx='5' cy='5' r='1'/%3E%3Ccircle cx='9' cy='5' r='1'/%3E%3C/g%3E%3C/svg%3E") no-repeat center / 10px 6px;
+  opacity: 0.35;
+  pointer-events: none;
+  transition: opacity var(--transition-fast);
+}
+
+html:not([data-platform='mobile']) .topbar:hover .topbar__grip {
+  opacity: 0.6;
+}
+
+html[data-platform='mobile'] .topbar__grip {
+  display: none;
+}
