@@ -312,8 +312,12 @@ export class CollectionShelf extends Emitter {
   /*
    * 「もっと見る」の開け閉めを動かす。
    * 高さを少しずつ変えると、そのたびに中のジャケットを全部並べ直すので、ライブラリが大きいとかくつく。
-   * そこで高さは一度で切り替え、カードを下へずらして下端を切った所から元へ戻す見た目だけを動かす
-   * （transform と clip-path は並べ直しが要らない）。閉じるときは逆に動かしてから高さを切り替える。
+   * そこで高さと並びは一度で切り替え、見た目だけを動かす（transform・clip-path・opacity は並べ直しが要らない）。
+   *
+   * - 棚: 下へずらして下端を切った所から元へ戻す。面の濃さも同じ動きの中で変える
+   * - ジャケット: 切り替える前の位置と大きさから、切り替えた後の位置へ動かす（見えているものだけ）
+   *
+   * 閉じるときは広げたままの形で動かし、終わったところで並びを切り替える。
    */
   #toggleExpanded(expanded) {
     const shelf = this.#shelf
@@ -327,39 +331,107 @@ export class CollectionShelf extends Emitter {
       return
     }
 
-    // 高さの transition を切って、切り替えの前後の高さを測る
+    // 高さと面の色の transition を切って、切り替えの前後を測る
     shelf.style.transition = 'none'
-    const before = shelf.getBoundingClientRect().height
+    const from = this.#measureShelf()
     this.#setExpanded(expanded)
-    const after = shelf.getBoundingClientRect().height
-    const shift = Math.abs(after - before)
-    if (shift < 1) {
-      shelf.style.transition = ''
-      return
-    }
-    const radius = getComputedStyle(shelf).borderTopLeftRadius
-    const lowered = { transform: `translateY(${shift}px)`, clipPath: `inset(0 0 ${shift}px 0 round ${radius})` }
-    const raised = { transform: 'translateY(0)', clipPath: `inset(0 0 0 0 round ${radius})` }
-    const timing = { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    // 段数は高さの変化を見て後から入るので、測る前にここで合わせておく
+    this.#syncRows()
+    const to = this.#measureShelf()
+    const shift = Math.abs(to.rect.height - from.rect.height)
 
-    if (expanded) {
-      this.#expandAnimation = shelf.animate([lowered, raised], timing)
-    } else {
+    const radius = getComputedStyle(shelf).borderTopLeftRadius
+    const timing = { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+    const animations = []
+    // 広げるときと、高さの変わらない切り替えは、切り替えた後の並びから前の見た目へ戻すように動かす
+    const forward = !expanded && shift >= 1
+
+    if (forward) {
       // 閉じるときは、広げたままの形で下げてから畳む
       this.#setExpanded(true)
-      this.#expandAnimation = shelf.animate([raised, lowered], { ...timing, fill: 'forwards' })
+      const lowered = { transform: `translateY(${shift}px)`, clipPath: `inset(0 0 ${shift}px 0 round ${radius})` }
+      const raised = { transform: 'translateY(0)', clipPath: `inset(0 0 0 0 round ${radius})` }
+      animations.push(
+        shelf.animate(
+          [
+            { ...raised, backgroundColor: from.background },
+            { ...lowered, backgroundColor: to.background }
+          ],
+          { ...timing, fill: 'forwards' }
+        )
+      )
+      // ジャケットは、広げた並びの位置から畳んだ並びの位置へ
+      for (const [card, start] of from.cards) {
+        const end = to.cards.get(card)
+        if (end) {
+          animations.push(
+            card.animate([{ transform: 'none' }, { transform: cardOffset(end, start) }], {
+              ...timing,
+              fill: 'forwards'
+            })
+          )
+        } else {
+          animations.push(card.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'forwards' }))
+        }
+      }
+    } else {
+      const frames =
+        shift >= 1
+          ? [
+              { transform: `translateY(${shift}px)`, clipPath: `inset(0 0 ${shift}px 0 round ${radius})` },
+              { transform: 'translateY(0)', clipPath: `inset(0 0 0 0 round ${radius})` }
+            ]
+          : [{}, {}]
+      frames[0].backgroundColor = from.background
+      frames[1].backgroundColor = to.background
+      animations.push(shelf.animate(frames, timing))
+      // ジャケットは、切り替える前の位置と大きさから今の位置へ。前は見えていなかったものは浮かび上がらせる
+      for (const [card, end] of to.cards) {
+        const start = from.cards.get(card)
+        animations.push(
+          start
+            ? card.animate([{ transform: cardOffset(start, end) }, { transform: 'none' }], timing)
+            : card.animate([{ opacity: 0 }, { opacity: 1 }], {
+                duration: 280,
+                delay: 140,
+                easing: 'ease-out',
+                fill: 'backwards'
+              })
+        )
+      }
     }
-    const animation = this.#expandAnimation
-    animation.finished
-      .catch(() => {})
-      .then(() => {
-        if (!expanded) this.#setExpanded(false)
-        animation.cancel()
-        // 切り替えた高さを先に確定させてから transition を戻す（戻したあとに高さが滑らないように）
-        shelf.getBoundingClientRect()
-        shelf.style.transition = ''
-        this.#expandAnimation = null
-      })
+
+    this.#expandAnimation = animations[0]
+    Promise.all(animations.map((animation) => animation.finished.catch(() => {}))).then(() => {
+      if (forward) {
+        this.#setExpanded(false)
+        this.#syncRows()
+      }
+      for (const animation of animations) animation.cancel()
+      // 切り替えた高さと色を先に確定させてから transition を戻す（戻したあとに滑らないように）
+      shelf.getBoundingClientRect()
+      shelf.style.transition = ''
+      this.#expandAnimation = null
+    })
+  }
+
+  /**
+   * 棚の位置・面の色と、いま見えているジャケットの位置（棚の左上から測る）を取る。
+   * @returns {{rect: DOMRect, background: string, cards: Map<Element, {x: number, y: number, width: number}>}}
+   */
+  #measureShelf() {
+    const rect = this.#shelf.getBoundingClientRect()
+    const body = this.#el.shelfBody.getBoundingClientRect()
+    const cards = new Map()
+    for (const card of this.#el.shelfList.children) {
+      const r = card.getBoundingClientRect()
+      // 真ん中が並びの窓の中にあるものだけを「見えている」とする（端で見切れているものは動かさず、薄く出し入れする）
+      const cx = r.left + r.width / 2
+      const cy = r.top + r.height / 2
+      if (r.width === 0 || cx < body.left || cx > body.right || cy < body.top || cy > body.bottom) continue
+      cards.set(card, { x: r.left - rect.left, y: r.top - rect.top, width: r.width })
+    }
+    return { rect, background: getComputedStyle(this.#shelf).backgroundColor, cards }
   }
 
   #setExpanded(expanded) {
@@ -1013,4 +1085,10 @@ function saveTypes(types) {
   } catch {
     // 保存できなくても、開いている間は効いている
   }
+}
+
+/** ジャケットを b の位置から a の位置・大きさへ見せる transform（左上を基準に、縦横同じ倍率で） */
+function cardOffset(a, b) {
+  const scale = b.width > 0 ? a.width / b.width : 1
+  return `translate(${a.x - b.x}px, ${a.y - b.y}px) scale(${scale})`
 }

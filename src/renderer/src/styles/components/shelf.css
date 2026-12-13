@@ -282,6 +282,8 @@
   justify-items: start;
   gap: 1px;
   cursor: pointer;
+  /* 「もっと見る」の開け閉めで、左上を基準に位置と大きさを動かす */
+  transform-origin: 0 0;
 }
 
 .card__art {
