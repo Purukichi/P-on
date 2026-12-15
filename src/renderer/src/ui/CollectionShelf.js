@@ -116,6 +116,7 @@ export class CollectionShelf extends Emitter {
       'shelf-view-list',
       'shelf-expand',
       'shelf-expand-label',
+      'shelf-fold',
       'shelf-marquee',
       'shelf-selection',
       'shelf-selection-count',
@@ -247,6 +248,10 @@ export class CollectionShelf extends Emitter {
   render(collections, { activeCollectionId = null } = {}) {
     this.#all = collections
     this.#activeId = activeCollectionId
+    if (this.#peekEditing) {
+      this.#pendingRender = true
+      return
+    }
     this.#renderList()
   }
 
@@ -259,7 +264,10 @@ export class CollectionShelf extends Emitter {
     this.#query = query
     this.#artistQuery = fromArtist
     this.#el.shelfSearch.value = query
-    if (expand) this.#setExpanded(true)
+    if (expand) {
+      if (this.#folded) this.#setFolded(false)
+      this.#setExpanded(true)
+    }
     this.#renderList()
     this.#el.shelfBody.scrollLeft = 0
     this.#el.shelfBody.scrollTop = 0
@@ -302,8 +310,57 @@ export class CollectionShelf extends Emitter {
     this.#el.shelfViewList.addEventListener('click', () => this.#setView('list'))
 
     this.#el.shelfExpand.addEventListener('click', () => {
+      // 畳んであるときは、戻すのと同時に広げる（高さの動きはまとめて CSS に任せる）
+      if (this.#folded) {
+        this.#setFolded(false)
+        this.#setExpanded(true)
+        return
+      }
       this.#toggleExpanded(this.#shelf.dataset.expanded !== 'true')
     })
+
+    this.#el.shelfFold.addEventListener('click', () => {
+      const folding = !this.#folded
+      if (folding && this.#shelf.dataset.expanded === 'true') this.#setExpanded(false)
+      this.#setFolded(folding)
+    })
+    this.#setFolded(loadFolded(), { animate: false })
+  }
+
+  // ---- 畳む -----------------------------------------------------------------
+
+  get #folded() {
+    return this.#shelf.dataset.folded === 'true'
+  }
+
+  /** 動きが終わったら外す印。この間だけ高さとリストの下の空きを滑らかに変える */
+  #foldTimer = null
+
+  /**
+   * ライブラリを上のロゴのカードと同じ高さまで畳む / 戻す。
+   * 空いた分は曲のリストが下へ伸びて使う。前回の状態は覚えておく。
+   */
+  #setFolded(folded, { animate = true } = {}) {
+    this.#shelf.dataset.folded = String(folded)
+    this.#root.dataset.shelfFolded = String(folded)
+    const label = folded ? 'Restore library' : 'Minimize library'
+    this.#el.shelfFold.dataset.tip = label
+    this.#el.shelfFold.setAttribute('aria-label', label)
+    this.#el.shelfFold.setAttribute('aria-pressed', String(folded))
+    this.#closeMenu()
+    saveFolded(folded)
+
+    clearTimeout(this.#foldTimer)
+    if (!animate) {
+      delete this.#root.dataset.shelfFolding
+      return
+    }
+    this.#root.dataset.shelfFolding = ''
+    // transition の 420ms より少し長く待ってから外す
+    this.#foldTimer = setTimeout(() => {
+      delete this.#root.dataset.shelfFolding
+      this.#syncRows()
+    }, 480)
   }
 
   /** 開け閉めの動き（Web Animations）。動いている間は押し直しを受けない */
@@ -550,6 +607,7 @@ export class CollectionShelf extends Emitter {
       art.append(create('img', { className: 'card__image', attrs: { src: collection.coverUrl, alt: '' } }))
     }
     art.append(create('span', { className: 'card__badge', children: [typeIcon(collection.type)] }))
+    art.append(this.#renderPeek(collection))
 
     // 選択用のチェックボックス。押し間違えたときはもう一度押せば外れる
     const check = create('span', {
@@ -578,6 +636,121 @@ export class CollectionShelf extends Emitter {
     return card
   }
 
+  /**
+   * ジャケットにポインタを乗せたときだけ下から出る、名前とアーティストの札。
+   * 下の名前の行では切れてしまう長い名前も、ここでは 2 行まで出す。鉛筆を押すとその場で書き換えられる。
+   */
+  #renderPeek(collection) {
+    const edit = create('button', {
+      className: 'card__peek-edit',
+      attrs: {
+        type: 'button',
+        'data-action': 'peek-edit',
+        'data-tip': collection.type === CollectionType.PLAYLIST ? 'Rename' : 'Edit name and artist',
+        'aria-label': collection.type === CollectionType.PLAYLIST ? 'Rename' : 'Edit name and artist',
+        tabindex: '-1'
+      },
+      children: [pencilIcon()]
+    })
+    return create('span', {
+      className: 'card__peek',
+      children: [
+        create('span', {
+          className: 'card__peek-text',
+          children: [
+            create('span', { className: 'card__peek-name', text: collection.name }),
+            create('span', { className: 'card__peek-sub', text: collection.subtitle })
+          ]
+        }),
+        edit
+      ]
+    })
+  }
+
+  // ---- 札からの書き換え ------------------------------------------------------
+
+  /** 書き換え中のカード。その間は棚を描き直さない（入力中の欄が消えないように） */
+  #peekEditing = null
+  /** 書き換え中に届いた描き直し */
+  #pendingRender = false
+
+  /** 札の名前とアーティストを入力欄に変える。プレイリストは名前だけ（下の行は曲数なので） */
+  #startPeekEdit(card) {
+    const collection = this.#find(card.dataset.collectionId)
+    if (!collection || this.#peekEditing) return
+    const peek = card.querySelector('.card__peek')
+    const text = peek.querySelector('.card__peek-text')
+
+    const nameInput = create('input', {
+      className: 'card__peek-input card__peek-input--name',
+      attrs: { type: 'text', 'aria-label': collection.type === CollectionType.SINGLE ? 'Title' : 'Name', spellcheck: 'false' }
+    })
+    nameInput.value = collection.type === CollectionType.SINGLE ? collection.tracks[0]?.title ?? '' : collection.name
+    const inputs = [nameInput]
+
+    let subInput = null
+    if (collection.type !== CollectionType.PLAYLIST) {
+      subInput = create('input', {
+        className: 'card__peek-input card__peek-input--sub',
+        attrs: {
+          type: 'text',
+          'aria-label': collection.type === CollectionType.ALBUM ? 'Album artist' : 'Artist',
+          placeholder: collection.type === CollectionType.ALBUM ? 'Album artist' : 'Artist',
+          spellcheck: 'false'
+        }
+      })
+      subInput.value =
+        collection.type === CollectionType.ALBUM
+          ? collection.ownArtist ?? collection.trackArtists.join(', ')
+          : collection.tracks[0]?.artist ?? ''
+      inputs.push(subInput)
+    }
+
+    const before = inputs.map((input) => input.value)
+    text.replaceChildren(...inputs)
+    card.dataset.editing = 'true'
+    // 掴める要素の中だと、入力欄の文字をなぞって選べないので、書き換えの間は掴めなくする
+    card.draggable = false
+    this.#peekEditing = card
+    nameInput.focus()
+    nameInput.select()
+
+    const finish = (save) => {
+      if (this.#peekEditing !== card) return
+      this.#peekEditing = null
+      const after = inputs.map((input) => input.value.trim())
+      const changed = after.some((value, i) => value !== before[i].trim())
+      if (save && changed) {
+        this.emit('edit-names', {
+          collectionId: collection.id,
+          name: after[0],
+          sub: subInput ? after[1] : null
+        })
+      }
+      // 描き直しで元の札に戻す（保存したときは、新しい名前で描き直される）
+      this.#pendingRender = false
+      this.#renderList()
+    }
+
+    for (const input of inputs) {
+      input.addEventListener('keydown', (event) => {
+        event.stopPropagation()
+        if (event.key === 'Enter') {
+          event.preventDefault()
+          finish(true)
+        } else if (event.key === 'Escape') {
+          event.preventDefault()
+          finish(false)
+        }
+      })
+    }
+    // 札の外へフォーカスが出たら、そのまま保存する（表の書き換えと同じ）
+    peek.addEventListener('focusout', (event) => {
+      if (event.relatedTarget && peek.contains(event.relatedTarget)) return
+      finish(true)
+    })
+  }
+
   // ---- カードの操作 --------------------------------------------------------
 
   #bindCards() {
@@ -588,6 +761,15 @@ export class CollectionShelf extends Emitter {
       if (!card) return
       const collection = this.#find(card.dataset.collectionId)
       if (!collection) return
+
+      // 札の鉛筆は書き換え、書き換え中の札の中は何もしない（再生しない）
+      if (event.target.closest('[data-action="peek-edit"]')) {
+        event.preventDefault()
+        if (card.dataset.editing === 'true') return
+        this.#startPeekEdit(card)
+        return
+      }
+      if (card.dataset.editing === 'true') return
 
       // チェックボックス、または修飾キー付きクリックは選択の切り替え
       if (event.target.closest('[data-action="select"]') || event.ctrlKey || event.metaKey || event.shiftKey) {
@@ -607,6 +789,7 @@ export class CollectionShelf extends Emitter {
     list.addEventListener('keydown', (event) => {
       const card = event.target.closest('[data-collection-id]')
       if (!card) return
+      if (event.target.closest('input')) return
       if (event.key !== 'Enter' && event.key !== ' ') return
       event.preventDefault()
       if (event.target.closest('[data-action="select"]')) this.#toggleSelection(card.dataset.collectionId)
@@ -1053,6 +1236,21 @@ function checkIcon() {
   return svg
 }
 
+function pencilIcon() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('viewBox', '0 0 24 24')
+  svg.setAttribute('aria-hidden', 'true')
+  svg.setAttribute('fill', 'none')
+  svg.setAttribute('stroke', 'currentColor')
+  svg.setAttribute('stroke-width', '1.8')
+  svg.setAttribute('stroke-linecap', 'round')
+  svg.setAttribute('stroke-linejoin', 'round')
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('d', 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4')
+  svg.append(path)
+  return svg
+}
+
 function pathEl(d) {
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
   path.setAttribute('d', d)
@@ -1082,6 +1280,24 @@ function loadTypes() {
 function saveTypes(types) {
   try {
     localStorage.setItem(TYPE_KEY, JSON.stringify([...types]))
+  } catch {
+    // 保存できなくても、開いている間は効いている
+  }
+}
+
+const FOLDED_KEY = 'hamon.shelf-folded'
+
+function loadFolded() {
+  try {
+    return localStorage.getItem(FOLDED_KEY) === 'true'
+  } catch {
+    return false
+  }
+}
+
+function saveFolded(folded) {
+  try {
+    localStorage.setItem(FOLDED_KEY, String(folded))
   } catch {
     // 保存できなくても、開いている間は効いている
   }

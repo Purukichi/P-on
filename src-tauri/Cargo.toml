@@ -1,6 +1,6 @@
 [package]
 name = "pmp1"
-version = "2.1.21"
+version = "2.1.22"
 description = "PMP1 の Tauri 版。画面は Electron 版と同じ src/renderer、中身は Rust"
 edition = "2021"
 

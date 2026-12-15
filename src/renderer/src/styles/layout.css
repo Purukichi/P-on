@@ -145,11 +145,17 @@ html:not([data-platform='mobile']) .topbar__add-label {
  * 場所は常に取っておくので、出るときに並びがずれない。右端（閉じる）から 1 つずつ順に、右から滑り込ませ、
  * 離したときはまとめて静かに消す。
  */
+/*
+ * 窓のボタン（最小化 / 最大化 / 閉じる）も、道具のアイコンと同じ作りにそろえる:
+ * 24 の四角・アイコン 14・線 1.8、ポインタが乗ったら墨 5 % の面（閉じるだけ赤）。
+ * 道具のアイコンとの間は、まとまりが分かるよう少し広く（10）空ける
+ */
 html:not([data-platform='mobile']) .topbar .caption {
-  width: 108px;
-  margin-left: 4px;
-  /* 右端はカードの縁まで（閉じるの面を角いっぱいに塗るため、余白の外へ出す） */
-  margin-right: calc(var(--card-pad) * -1);
+  width: auto;
+  align-self: center;
+  gap: 2px;
+  margin-left: 10px;
+  margin-right: 0;
 }
 
 /*
@@ -180,13 +186,39 @@ html:not([data-platform='mobile']) :is(.topbar:hover, .topbar:focus-within, .app
 }
 
 html:not([data-platform='mobile']) .topbar .caption__button {
-  flex: 0 0 36px;
+  flex: 0 0 var(--control-h);
+  height: var(--control-h);
+  border-radius: var(--inner-radius);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
+}
+
+html:not([data-platform='mobile']) .topbar .caption__button:hover {
+  background: var(--frost);
+}
+
+html:not([data-platform='mobile']) .topbar .caption__button svg {
+  width: var(--control-icon);
+  height: var(--control-icon);
 }
 
 /* 閉じるは Windows と同じく赤で塗る */
 html:not([data-platform='mobile']) .topbar .caption__button[data-el='window-close']:hover {
   background: #c42b1c;
   color: #fff;
+}
+
+/* 道具のアイコンも同じ動きで面を出す（押せるものは全部 24 の四角・角 4） */
+html:not([data-platform='mobile']) .topbar :is(.iconbutton, .topbar__add) {
+  width: var(--control-h);
+  height: var(--control-h);
+  border: none;
+  border-radius: var(--inner-radius);
+  color: var(--color-text);
+  transition:
+    background var(--transition-fast),
+    color var(--transition-fast);
 }
 
 html:not([data-platform='mobile']) .stage {
@@ -306,8 +338,22 @@ html:not([data-platform='mobile']) .nowplaying__title {
   font-size: 18px;
 }
 
+/*
+ * 曲のリストは 3〜4 行目にまたがって置き、下はライブラリのカードの分（＋間）だけ空ける。
+ * ライブラリを畳んだときは、その空きをロゴのカードと同じ高さまで縮め、リストが下へ伸びる
+ * （ライブラリの高さと同じ時間・同じ動きで変えるので、間の幅は動いている間も変わらない）
+ */
 html:not([data-platform='mobile']) .tracklist {
-  grid-row: 3;
+  grid-row: 3 / 5;
+  margin-bottom: calc(var(--shelf-h) + var(--card-gap));
+}
+
+html:not([data-platform='mobile']) .app[data-shelf-folding] .tracklist {
+  transition: margin-bottom var(--transition-panel);
+}
+
+html:not([data-platform='mobile']) .app[data-shelf-folded='true'] .tracklist {
+  margin-bottom: calc(var(--bar-h) + var(--card-gap));
 }
 
 html:not([data-platform='mobile']) .tracklist__head {
@@ -350,6 +396,36 @@ html:not([data-platform='mobile']) .app[data-shelf-expanded='true'] .shelf {
 html:not([data-platform='mobile']) .app[data-shelf-expanded='true'] .shelf {
   /* 下のカードに重ねるので、透けて見えないよう面を濃くする */
   background-color: rgb(var(--cell-rgb));
+}
+
+/*
+ * 畳んだライブラリ。ロゴのカードと同じ高さ（--bar-h）にして、道具の列だけを上下の中央に残す
+ * （ジャケットの並びはカードの下へ切れて見えなくなる）
+ */
+html:not([data-platform='mobile']) .app[data-shelf-folded='true'] .shelf {
+  height: var(--bar-h);
+  padding-top: calc((var(--bar-h) - var(--control-h)) / 2);
+}
+
+html:not([data-platform='mobile']) .app[data-shelf-folding] .shelf {
+  transition:
+    height var(--transition-panel),
+    padding var(--transition-panel),
+    background var(--transition-theme);
+}
+
+/* 畳み終えたら、並びに触れないようにする（切れて見えないカードを押してしまわないように） */
+html:not([data-platform='mobile']) .app[data-shelf-folded='true']:not([data-shelf-folding]) .shelf :is(.shelf__body, .selectionbar) {
+  visibility: hidden;
+}
+
+html:not([data-platform='mobile']) .shelf[data-folded='true'] .shelf__icon--fold,
+html:not([data-platform='mobile']) .shelf:not([data-folded='true']) .shelf__icon--unfold {
+  display: none;
+}
+
+html[data-platform='mobile'] .shelf__fold {
+  display: none;
 }
 
 html:not([data-platform='mobile']) .app .shelf .shelf__toolbar {

@@ -670,6 +670,41 @@ shelf.on('album-artist', async (collectionId) => {
   )
 })
 
+/*
+ * ジャケットの札からの書き換え。
+ * アルバムは名前とアルバムのアーティスト、シングルは曲名とアーティスト、プレイリストは名前だけ。
+ * 名前を空にしたときは名前を変えない（アルバムが外れてシングルに散ってしまうため）。
+ */
+shelf.on('edit-names', async ({ collectionId, name, sub }) => {
+  const collection = lookup(collectionId)
+  if (!collection) return
+
+  if (collection.type === CollectionType.PLAYLIST) {
+    if (name && name !== collection.name) await library.renamePlaylist(collection.sourceId, name)
+    return
+  }
+
+  if (collection.type === CollectionType.SINGLE) {
+    const track = collection.tracks[0]
+    if (!track) return
+    const patch = {}
+    if (name && name !== track.title) patch.title = name
+    if (sub !== null && sub !== (track.artist ?? '')) patch.artist = sub
+    if (Object.keys(patch).length > 0) await library.updateTrack(track.id, patch)
+    return
+  }
+
+  let albumName = collection.name
+  if (name && name !== albumName) {
+    // ジャケットとアルバムのアーティストも一緒に付け替わる
+    await library.renameAlbum(albumName, name)
+    if (activeCollectionId === collection.id) activeCollectionId = `album:${name}`
+    albumName = name
+  }
+  const shown = collection.ownArtist ?? collection.trackArtists.join(', ')
+  if (sub !== null && sub !== shown) await library.setAlbumArtist(albumName, sub)
+})
+
 // 収録曲そのもののアーティストを一括で書き換える（アルバムアーティストとは別）
 shelf.on('track-artists', async (collectionId) => {
   const collection = lookup(collectionId)
