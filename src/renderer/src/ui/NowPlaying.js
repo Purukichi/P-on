@@ -15,7 +15,8 @@ import { filePathsFrom, isFileDrag, splitByExtension } from './drag.js'
  *
  * events: 'toggle', 'stop', 'next', 'previous', 'repeat', 'shuffle',
  *         'cover-dropped' ({imagePath}), 'cover-request' (ジャケット未設定の枠がクリックされた),
- *         'album-cover-dropped' ({imagePath}), 'album-cover-request' (札への操作)
+ *         'album-cover-dropped' ({imagePath}), 'album-cover-request' (札への操作),
+ *         'edit-names' ({trackId, title, artist}) (ジャケットの札で曲名・アーティストを書き換えた)
  */
 export class NowPlaying extends Emitter {
   #root
@@ -36,6 +37,11 @@ export class NowPlaying extends Emitter {
     this.#el = collect(this.#root, [
       'cover-frame',
       'cover-image',
+      'cover-peek',
+      'cover-peek-text',
+      'cover-peek-title',
+      'cover-peek-artist',
+      'cover-peek-edit',
       'cover-album',
       'cover-album-art',
       'cover-album-image',
@@ -63,6 +69,7 @@ export class NowPlaying extends Emitter {
     this.#bindVolumeEntry()
     this.#bindCoverDrop()
     this.#bindAlbumChip()
+    this.#bindPeek()
     this.#bindEngine()
 
     this.renderTrack(this.#engine.track)
@@ -143,6 +150,8 @@ export class NowPlaying extends Emitter {
     this.#el.npFormat.hidden = format.length === 0
     this.#el.npInfo.dataset.tip = format
     this.#el.npInfo.hidden = format.length === 0
+
+    this.#renderPeek(track)
 
     if (hasTrack && track.hasCover) {
       this.#el.coverImage.src = track.coverUrl
@@ -268,8 +277,9 @@ export class NowPlaying extends Emitter {
   #bindCoverDrop() {
     const frame = this.#el.coverFrame
 
-    // ジャケットが未設定の枠をクリックしたら、画像選択ダイアログを開いてもらう
-    this.#listen(frame, 'click', () => {
+    // ジャケットが未設定の枠をクリックしたら、画像選択ダイアログを開いてもらう（曲名の札の上は除く）
+    this.#listen(frame, 'click', (event) => {
+      if (this.#el.coverPeek.contains(event.target)) return
       if (frame.dataset.empty === 'true') this.emit('cover-request')
     })
 
@@ -291,6 +301,92 @@ export class NowPlaying extends Emitter {
       const [images] = splitByExtension(filePathsFrom(event.dataTransfer), IMAGE_EXTENSIONS)
       if (images.length > 0) this.emit('cover-dropped', { imagePath: images[0] })
     })
+  }
+
+  // ---- ジャケットの曲名の札 -------------------------------------------------
+
+  /** 札に出している曲。書き換えを保存するときの宛先 */
+  #peekTrack = null
+  /** 書き換えを終える関数。書き換え中だけ入る */
+  #finishPeekEdit = null
+
+  #renderPeek(track) {
+    // 書き換えの途中で別の曲に変わったら、書きかけは捨てて新しい曲を出す（同じ曲なら書きかけを残す）
+    if (this.#finishPeekEdit && track?.id !== this.#peekTrack?.id) this.#finishPeekEdit(false)
+    this.#peekTrack = track ?? null
+    this.#el.coverPeek.hidden = !track
+    if (!track) return
+    this.#el.coverPeekTitle.textContent = track.displayTitle
+    this.#el.coverPeekArtist.textContent = track.displayArtist
+  }
+
+  #bindPeek() {
+    this.#listen(this.#el.coverPeekEdit, 'click', (event) => {
+      event.stopPropagation()
+      this.#startPeekEdit()
+    })
+  }
+
+  /** 曲名とアーティストを入力欄に変える。Enter か札の外へ出たら保存、Esc で取り消し */
+  #startPeekEdit() {
+    const track = this.#peekTrack
+    if (!track || this.#finishPeekEdit) return
+    const { coverPeek: peek, coverPeekText: text, coverPeekTitle: title, coverPeekArtist: artist } = this.#el
+
+    const field = (className, label, value, placeholder) => {
+      const input = document.createElement('input')
+      input.type = 'text'
+      input.className = `cover__peek-input ${className}`
+      input.value = value
+      input.spellcheck = false
+      input.setAttribute('aria-label', label)
+      if (placeholder) input.placeholder = placeholder
+      return input
+    }
+    const titleInput = field('cover__peek-input--title', 'Title', track.title ?? '', 'Title')
+    const artistInput = field('cover__peek-input--artist', 'Artist', track.artist ?? '', 'Artist')
+    const before = { title: titleInput.value.trim(), artist: artistInput.value.trim() }
+
+    text.replaceChildren(titleInput, artistInput)
+    peek.dataset.editing = 'true'
+    titleInput.focus()
+    titleInput.select()
+
+    const onKey = (event) => {
+      event.stopPropagation()
+      if (event.key === 'Enter') {
+        event.preventDefault()
+        finish(true)
+      } else if (event.key === 'Escape') {
+        event.preventDefault()
+        finish(false)
+      }
+    }
+    const onFocusOut = (event) => {
+      if (event.relatedTarget && peek.contains(event.relatedTarget)) return
+      finish(true)
+    }
+
+    const finish = (save) => {
+      if (this.#finishPeekEdit !== finish) return
+      this.#finishPeekEdit = null
+      peek.removeEventListener('focusout', onFocusOut)
+      const after = { title: titleInput.value.trim(), artist: artistInput.value.trim() }
+      text.replaceChildren(title, artist)
+      peek.dataset.editing = 'false'
+      // 曲名は空にしない（空のまま保存すると、名前の無い曲になってしまうため）
+      const patch = {}
+      if (after.title && after.title !== before.title) patch.title = after.title
+      if (after.artist !== before.artist) patch.artist = after.artist
+      if (save && Object.keys(patch).length > 0) {
+        this.emit('edit-names', { trackId: track.id, ...patch })
+      }
+    }
+
+    titleInput.addEventListener('keydown', onKey)
+    artistInput.addEventListener('keydown', onKey)
+    peek.addEventListener('focusout', onFocusOut)
+    this.#finishPeekEdit = finish
   }
 
   /** 左上の札。こちらはアルバム / プレイリスト側のジャケットを受け持つ */

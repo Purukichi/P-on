@@ -555,6 +555,24 @@
   background: linear-gradient(to top, rgb(0 0 0 / 85%) 0%, rgb(0 0 0 / 65%) 55%, rgb(0 0 0 / 0%) 100%);
 }
 
+/* 札のアーティスト名（押すとその人で検索）。暗い影の上なので、ポインタを乗せても白のまま下線だけ出す */
+.card__peek .artistlink:hover,
+.card__peek .artistlink:focus-visible {
+  color: #fff;
+}
+
+.card__peek .artistlink__sep {
+  color: rgb(255 255 255 / 60%);
+}
+
+/*
+ * デスクトップのグリッドでは、ジャケットの下の名前の行を出さない（名前は札だけで見せる）。
+ * 並びの高さもその分詰める（layout.css の --shelf-h）
+ */
+html:not([data-platform='mobile']) .shelf[data-view='grid'] .card :is(.card__name, .card__sub) {
+  display: none;
+}
+
 /* 一覧の表示では絵が小さいので出さない（名前は横に並んでいる） */
 .shelf[data-view='list'] .card__peek {
   display: none;

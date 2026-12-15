@@ -121,6 +121,7 @@ const JA = {
   'Show more': 'もっと見る',
   'Minimize library': 'ライブラリを畳む',
   'Restore library': 'ライブラリを戻す',
+  'Edit title and artist': '曲名とアーティストを編集',
   'Edit name and artist': '名前とアーティストを編集',
   'Album artist': 'アルバムのアーティスト',
   'Show less': '閉じる',
@@ -349,7 +350,7 @@ function skipped(node) {
  */
 const USER_CONTENT = [
   '.nowplaying__title', '.nowplaying__artist', '.mini__title', '.mini__artist',
-  '.track__title', '.card__name', '.card__peek-name', '.menu__name', '.menu__title', '.artistlink',
+  '.track__title', '.card__name', '.card__peek-name', '.cover__peek-title', '.cover__peek-artist', '.menu__name', '.menu__title', '.artistlink',
   '.cover__album-name', '.editor__audio-name'
 ].join(', ')
 const PLACEHOLDERS = new Set(['Choose a track', 'No track selected', 'Unknown artist', 'Untitled track', 'Untitled playlist'])

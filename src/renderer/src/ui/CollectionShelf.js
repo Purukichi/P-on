@@ -2,6 +2,7 @@ import { Emitter } from '../core/Emitter.js'
 import { CollectionType, filterCollections } from '../core/Collections.js'
 import { formatTime } from '../utils/time.js'
 import { closestFrom, collect, create } from './dom.js'
+import { artistLinks } from './ArtistLinks.js'
 import { typeIcon } from './type-icons.js'
 import { count } from '../utils/plural.js'
 import {
@@ -638,7 +639,8 @@ export class CollectionShelf extends Emitter {
 
   /**
    * ジャケットにポインタを乗せたときだけ下から出る、名前とアーティストの札。
-   * 下の名前の行では切れてしまう長い名前も、ここでは 2 行まで出す。鉛筆を押すとその場で書き換えられる。
+   * デスクトップでは、ジャケットの下の名前の行を出さず、名前はこの札だけで見せる（2 行まで）。
+   * アーティスト名は押すとその人で棚を検索する（札が出ている間だけ押せる）。鉛筆を押すとその場で書き換えられる。
    */
   #renderPeek(collection) {
     const edit = create('button', {
@@ -659,7 +661,7 @@ export class CollectionShelf extends Emitter {
           className: 'card__peek-text',
           children: [
             create('span', { className: 'card__peek-name', text: collection.name }),
-            create('span', { className: 'card__peek-sub', text: collection.subtitle })
+            create('span', { className: 'card__peek-sub', children: peekSub(collection) })
           ]
         }),
         edit
@@ -761,6 +763,9 @@ export class CollectionShelf extends Emitter {
       if (!card) return
       const collection = this.#find(card.dataset.collectionId)
       if (!collection) return
+
+      // 札のアーティスト名は検索（main.js の bindArtistLinks が拾う）。再生はしない
+      if (event.target.closest('[data-artist]')) return
 
       // 札の鉛筆は書き換え、書き換え中の札の中は何もしない（再生しない）
       if (event.target.closest('[data-action="peek-edit"]')) {
@@ -1234,6 +1239,16 @@ function checkIcon() {
   svg.setAttribute('aria-hidden', 'true')
   svg.append(pathEl('M9.6 16.2 5.4 12l-1.4 1.4 5.6 5.6 12-12L20.2 5.6z'))
   return svg
+}
+
+/** 札の 2 行目。アルバムとシングルはアーティスト名を押せる形に、プレイリストは曲数をそのまま */
+function peekSub(collection) {
+  if (collection.type === CollectionType.PLAYLIST) return [document.createTextNode(collection.subtitle)]
+  const artist =
+    collection.type === CollectionType.ALBUM
+      ? collection.ownArtist ?? collection.trackArtists.join(', ')
+      : collection.tracks[0]?.artist ?? ''
+  return artistLinks(artist)
 }
 
 function pencilIcon() {

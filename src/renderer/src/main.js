@@ -333,6 +333,11 @@ pick(root, 'open-mini').addEventListener('click', () => {
 // ---- 配線: トランスポート ------------------------------------------------
 
 nowPlaying.on('toggle', () => engine.toggle())
+
+// 大きいジャケットの札で、鳴っている曲の曲名・アーティストを書き換えた
+nowPlaying.on('edit-names', async ({ trackId, ...patch }) => {
+  await library.updateTrack(trackId, patch)
+})
 nowPlaying.on('stop', () => engine.stop())
 nowPlaying.on('next', () => playTrack(queue.next()))
 nowPlaying.on('previous', () => {
