@@ -393,9 +393,31 @@ html:not([data-platform='mobile']) .app[data-shelf-expanded='true'] .shelf {
   height: calc(100% - var(--np-h) - var(--card-gap));
 }
 
-html:not([data-platform='mobile']) .app[data-shelf-expanded='true'] .shelf {
-  /* 下のカードに重ねるので、透けて見えないよう面を濃くする */
+/*
+ * 広げたときは下のカードに重ねるので、透けて見えないよう面を濃くする。
+ * 面の色を変える代わりに、濃い面（ノイズ込み）を重ねた層の透明度を変える
+ * （開け閉めの動きで色を動かすと毎コマ塗り直しになるため。CollectionShelf はこの層の透明度を動かす）
+ */
+html:not([data-platform='mobile']) .app .shelf::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background-color: rgb(var(--cell-rgb));
+  background-image: var(--noise);
+  background-size: 160px 160px;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--transition-panel);
+}
+
+html:not([data-platform='mobile']) .app[data-shelf-expanded='true'] .shelf::before {
+  opacity: 1;
+}
+
+html:not([data-platform='mobile']) .app .shelf[data-animating]::before {
+  transition: none;
 }
 
 /*

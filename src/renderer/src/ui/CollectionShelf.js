@@ -3,6 +3,7 @@ import { CollectionType, filterCollections } from '../core/Collections.js'
 import { formatTime } from '../utils/time.js'
 import { closestFrom, collect, create } from './dom.js'
 import { artistLinks } from './ArtistLinks.js'
+import { thumbnail, thumbnailNow } from './thumbs.js'
 import { typeIcon } from './type-icons.js'
 import { count } from '../utils/plural.js'
 import {
@@ -157,7 +158,24 @@ export class CollectionShelf extends Emitter {
     )
 
     // 高さが変わったら、その高さに収まる段数を取り直す
-    new ResizeObserver(() => this.#syncRows()).observe(this.#el.shelfBody)
+    /*
+     * 高さが滑らかに変わっている間（リストの出し入れ・畳む）は段数を測り直さない。
+     * 毎コマ測り直すと、そのたびにジャケットを全部並べ直してかくつくため。動き終わってから 1 度だけ合わせる
+     */
+    let sliding = 0
+    this.#shelf.addEventListener('transitionrun', (event) => {
+      if (event.target === this.#shelf && event.propertyName === 'height') sliding += 1
+    })
+    const settle = (event) => {
+      if (event.target !== this.#shelf || event.propertyName !== 'height') return
+      sliding = Math.max(0, sliding - 1)
+      if (sliding === 0) this.#syncRows()
+    }
+    this.#shelf.addEventListener('transitionend', settle)
+    this.#shelf.addEventListener('transitioncancel', settle)
+    new ResizeObserver(() => {
+      if (sliding === 0) this.#syncRows()
+    }).observe(this.#el.shelfBody)
 
     return this
   }
@@ -310,6 +328,9 @@ export class CollectionShelf extends Emitter {
     this.#el.shelfViewGrid.addEventListener('click', () => this.#setView('grid'))
     this.#el.shelfViewList.addEventListener('click', () => this.#setView('list'))
 
+    // ボタンに触れた時点で、広げたときに見えるジャケットを先に用意し始める
+    this.#el.shelfExpand.addEventListener('pointerenter', () => this.#prepareCards())
+
     this.#el.shelfExpand.addEventListener('click', () => {
       // 畳んであるときは、戻すのと同時に広げる（高さの動きはまとめて CSS に任せる）
       if (this.#folded) {
@@ -366,6 +387,29 @@ export class CollectionShelf extends Emitter {
 
   /** 開け閉めの動き（Web Animations）。動いている間は押し直しを受けない */
   #expandAnimation = null
+  /** 広げる前の用意（ジャケットの読み込み）をしている最中か */
+  #preparing = false
+
+  /**
+   * 広げたときに見えるジャケットを、動かす前に読み込んで絵に戻しておく（デコード）。
+   * 動いている最中に読み込みが重なると、その分だけコマが落ちるので、
+   * 先に用意して、そろってから（長くても PREPARE_LIMIT ms 待って）動かす。
+   */
+  #prepareCards() {
+    const cards = [...this.#el.shelfList.children].slice(0, PREPARE_CARDS)
+    const jobs = cards.map(async (card) => {
+      const image = card.querySelector('.card__image')
+      if (!image) return
+      const collection = this.#find(card.dataset.collectionId)
+      const url = collection?.coverUrl
+      if (url) {
+        const src = await thumbnail(url, { urgent: true })
+        if (image.getAttribute('src') !== src) image.src = src
+      }
+      if (image.getAttribute('src')) await image.decode().catch(() => {})
+    })
+    return Promise.race([Promise.all(jobs), new Promise((resolve) => setTimeout(resolve, PREPARE_LIMIT))])
+  }
 
   /*
    * 「もっと見る」の開け閉めを動かす。
@@ -383,14 +427,30 @@ export class CollectionShelf extends Emitter {
       document.documentElement.dataset.platform !== 'mobile' &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches &&
       typeof shelf.animate === 'function'
-    if (this.#expandAnimation) return
+    if (this.#expandAnimation || this.#preparing) return
     if (!animate) {
       this.#setExpanded(expanded)
       return
     }
+    // 広げるときは、見えるようになるジャケットを先に用意してから動かす
+    if (expanded) {
+      this.#preparing = true
+      this.#prepareCards().then(() => {
+        this.#preparing = false
+        this.#runExpand(expanded)
+      })
+      return
+    }
+    this.#runExpand(expanded)
+  }
+
+  #runExpand(expanded) {
+    const shelf = this.#shelf
 
     // 高さと面の色の transition を切って、切り替えの前後を測る
     shelf.style.transition = 'none'
+    // 濃い面の層の transition も止める（Web Animations で動かすので、二重に動かないように）
+    shelf.dataset.animating = 'true'
     const from = this.#measureShelf()
     this.#setExpanded(expanded)
     // 段数は高さの変化を見て後から入るので、測る前にここで合わせておく
@@ -412,8 +472,8 @@ export class CollectionShelf extends Emitter {
       animations.push(
         shelf.animate(
           [
-            { ...raised, backgroundColor: from.background },
-            { ...lowered, backgroundColor: to.background }
+            raised,
+            lowered
           ],
           { ...timing, fill: 'forwards' }
         )
@@ -440,8 +500,6 @@ export class CollectionShelf extends Emitter {
               { transform: 'translateY(0)', clipPath: `inset(0 0 0 0 round ${radius})` }
             ]
           : [{}, {}]
-      frames[0].backgroundColor = from.background
-      frames[1].backgroundColor = to.background
       animations.push(shelf.animate(frames, timing))
       // ジャケットは、切り替える前の位置から今の位置へ。前は見えていなかったものは浮かび上がらせる
       for (const [card, end] of to.cards) {
@@ -459,6 +517,20 @@ export class CollectionShelf extends Emitter {
       }
     }
 
+    /*
+     * 面の濃さ。色そのものを動かすと、毎コマ棚の面（ノイズの模様ごと）を塗り直すことになるので、
+     * 濃い面を重ねた層（::before）の透明度だけを動かす（塗り直しが要らない）
+     */
+    if (from.veil !== to.veil) {
+      animations.push(
+        shelf.animate([{ opacity: from.veil }, { opacity: to.veil }], {
+          ...timing,
+          pseudoElement: '::before',
+          fill: forward ? 'forwards' : 'none'
+        })
+      )
+    }
+
     this.#expandAnimation = animations[0]
     Promise.all(animations.map((animation) => animation.finished.catch(() => {}))).then(() => {
       if (forward) {
@@ -468,14 +540,16 @@ export class CollectionShelf extends Emitter {
       for (const animation of animations) animation.cancel()
       // 切り替えた高さと色を先に確定させてから transition を戻す（戻したあとに滑らないように）
       shelf.getBoundingClientRect()
+      getComputedStyle(shelf, '::before').opacity
       shelf.style.transition = ''
+      delete shelf.dataset.animating
       this.#expandAnimation = null
     })
   }
 
   /**
    * 棚の位置・面の色と、いま見えているジャケットの位置（棚の左上から測る）を取る。
-   * @returns {{rect: DOMRect, background: string, cards: Map<Element, {x: number, y: number}>}}
+   * @returns {{rect: DOMRect, veil: number, cards: Map<Element, {x: number, y: number}>}}
    */
   #measureShelf() {
     const rect = this.#shelf.getBoundingClientRect()
@@ -489,7 +563,7 @@ export class CollectionShelf extends Emitter {
       if (r.width === 0 || cx < body.left || cx > body.right || cy < body.top || cy > body.bottom) continue
       cards.set(card, { x: r.left - rect.left, y: r.top - rect.top })
     }
-    return { rect, background: getComputedStyle(this.#shelf).backgroundColor, cards }
+    return { rect, veil: Number(getComputedStyle(this.#shelf, '::before').opacity), cards }
   }
 
   #setExpanded(expanded) {
@@ -558,7 +632,7 @@ export class CollectionShelf extends Emitter {
     this.#visible = filterCollections(shown, this.#query)
 
     this.#el.shelfList.replaceChildren(
-      ...this.#visible.map((collection) => this.#renderCard(collection))
+      ...this.#visible.map((collection, index) => this.#renderCard(collection, index))
     )
 
     this.#el.shelfSearchClear.hidden = this.#query.length === 0
@@ -584,7 +658,14 @@ export class CollectionShelf extends Emitter {
     this.#closeMenu()
   }
 
-  #renderCard(collection) {
+  /**
+   * 縮小版がまだ無いとき、元の画像をそのまま読ませるカードの数。
+   * 起動してすぐ見える所（畳んだ 1 段）だけは待たせずに出し、残りは縮小版ができてから絵を入れる
+   * （元の大きな画像を何十枚も読ませると、広げたときにかくつくため）
+   */
+  static #EAGER = 6
+
+  #renderCard(collection, index = 0) {
     const isActive = collection.id === this.#activeId
 
     const card = create('div', {
@@ -605,7 +686,20 @@ export class CollectionShelf extends Emitter {
       attrs: { 'data-empty': String(!collection.coverUrl) }
     })
     if (collection.coverUrl) {
-      art.append(create('img', { className: 'card__image', attrs: { src: collection.coverUrl, alt: '' } }))
+      const url = collection.coverUrl
+      const small = thumbnailNow(url)
+      const eager = index < CollectionShelf.#EAGER
+      const image = create('img', {
+        className: 'card__image',
+        attrs: { src: small ?? (eager ? url : null), alt: '', decoding: 'async' }
+      })
+      if (!small) {
+        // 縮小版ができたら差し替える（前のほうのカードから順に作る）
+        thumbnail(url, { urgent: eager }).then((src) => {
+          if (image.getAttribute('src') !== src) image.src = src
+        })
+      }
+      art.append(image)
     }
     art.append(create('span', { className: 'card__badge', children: [typeIcon(collection.type)] }))
     art.append(this.#renderPeek(collection))
@@ -1299,6 +1393,11 @@ function saveTypes(types) {
     // 保存できなくても、開いている間は効いている
   }
 }
+
+/** 広げる前に用意しておくジャケットの数（広げた並びの最初の数段ぶん） */
+const PREPARE_CARDS = 32
+/** 用意に待つのはここまで（これより遅いときは、用意が済んでいなくても動かし始める） */
+const PREPARE_LIMIT = 300
 
 const FOLDED_KEY = 'hamon.shelf-folded'
 

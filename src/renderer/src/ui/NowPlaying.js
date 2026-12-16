@@ -16,7 +16,8 @@ import { filePathsFrom, isFileDrag, splitByExtension } from './drag.js'
  * events: 'toggle', 'stop', 'next', 'previous', 'repeat', 'shuffle',
  *         'cover-dropped' ({imagePath}), 'cover-request' (ジャケット未設定の枠がクリックされた),
  *         'album-cover-dropped' ({imagePath}), 'album-cover-request' (札への操作),
- *         'edit-names' ({trackId, title, artist}) (ジャケットの札で曲名・アーティストを書き換えた)
+ *         'edit-names' ({trackId, name, artist}) (ジャケットの札でアルバム名・アルバムのアーティストを書き換えた。
+ *                        アルバムに入っていない曲は曲名・アーティスト)
  */
 export class NowPlaying extends Emitter {
   #root
@@ -154,10 +155,10 @@ export class NowPlaying extends Emitter {
     this.#renderPeek(track)
 
     if (hasTrack && track.hasCover) {
-      this.#el.coverImage.src = track.coverUrl
       this.#el.coverImage.alt = `Artwork of ${track.displayTitle}`
-      this.#el.coverFrame.dataset.empty = 'false'
+      this.#showCover(track.coverUrl)
     } else {
+      this.#coverUrl = null
       this.#el.coverImage.removeAttribute('src')
       this.#el.coverImage.alt = ''
       this.#el.coverFrame.dataset.empty = 'true'
@@ -166,6 +167,31 @@ export class NowPlaying extends Emitter {
     this.#el.seek.disabled = !hasTrack
     this.#el.playToggle.disabled = !hasTrack
     this.#el.stop.disabled = !hasTrack
+  }
+
+  /** いま出している（または出そうとしている）ジャケットの URL */
+  #coverUrl = null
+
+  /**
+   * 大きいジャケットを差し替える。元の画像は大きいことがあるので、
+   * 裏で読み込んで絵に戻し終えて（デコードして）から、一度で入れ替える
+   * （そのまま src を変えると、絵に戻している間だけ枠が空いたり、ほかの動きがかくついたりするため）
+   */
+  #showCover(url) {
+    if (url === this.#coverUrl) return
+    this.#coverUrl = url
+    const loader = new Image()
+    loader.decoding = 'async'
+    loader.src = url
+    loader
+      .decode()
+      .catch(() => {})
+      .then(() => {
+        // 待っている間に別の曲へ変わっていたら、何もしない
+        if (this.#coverUrl !== url) return
+        this.#el.coverImage.src = url
+        this.#el.coverFrame.dataset.empty = 'false'
+      })
   }
 
   // ---- DOM -> engine -----------------------------------------------------
@@ -303,7 +329,19 @@ export class NowPlaying extends Emitter {
     })
   }
 
-  // ---- ジャケットの曲名の札 -------------------------------------------------
+  // ---- ジャケットのアルバムの札 ---------------------------------------------
+
+  /**
+   * 札に出す中身を曲から引く。アルバム名とアルバムのアーティストは棚の側が知っているので、外（main.js）が差し替える。
+   * name / artist は表示、edit は書き換えの欄の初めの値、album はアルバムかどうか。
+   * @type {(track: any) => {name: string, artist: string, edit: {name: string, artist: string}, album: boolean}}
+   */
+  peekInfo = (track) => ({
+    name: track.displayTitle,
+    artist: track.displayArtist,
+    edit: { name: track.title ?? '', artist: track.artist ?? '' },
+    album: false
+  })
 
   /** 札に出している曲。書き換えを保存するときの宛先 */
   #peekTrack = null
@@ -316,8 +354,9 @@ export class NowPlaying extends Emitter {
     this.#peekTrack = track ?? null
     this.#el.coverPeek.hidden = !track
     if (!track) return
-    this.#el.coverPeekTitle.textContent = track.displayTitle
-    this.#el.coverPeekArtist.textContent = track.displayArtist
+    const info = this.peekInfo(track)
+    this.#el.coverPeekTitle.textContent = info.name
+    this.#el.coverPeekArtist.textContent = info.artist
   }
 
   #bindPeek() {
@@ -327,10 +366,11 @@ export class NowPlaying extends Emitter {
     })
   }
 
-  /** 曲名とアーティストを入力欄に変える。Enter か札の外へ出たら保存、Esc で取り消し */
+  /** アルバム名とアルバムのアーティストを入力欄に変える。Enter か札の外へ出たら保存、Esc で取り消し */
   #startPeekEdit() {
     const track = this.#peekTrack
     if (!track || this.#finishPeekEdit) return
+    const info = this.peekInfo(track)
     const { coverPeek: peek, coverPeekText: text, coverPeekTitle: title, coverPeekArtist: artist } = this.#el
 
     const field = (className, label, value, placeholder) => {
@@ -343,8 +383,12 @@ export class NowPlaying extends Emitter {
       if (placeholder) input.placeholder = placeholder
       return input
     }
-    const titleInput = field('cover__peek-input--title', 'Title', track.title ?? '', 'Title')
-    const artistInput = field('cover__peek-input--artist', 'Artist', track.artist ?? '', 'Artist')
+    const titleInput = info.album
+      ? field('cover__peek-input--title', 'Album', info.edit.name, 'Album')
+      : field('cover__peek-input--title', 'Title', info.edit.name, 'Title')
+    const artistInput = info.album
+      ? field('cover__peek-input--artist', 'Album artist', info.edit.artist, 'Album artist')
+      : field('cover__peek-input--artist', 'Artist', info.edit.artist, 'Artist')
     const before = { title: titleInput.value.trim(), artist: artistInput.value.trim() }
 
     text.replaceChildren(titleInput, artistInput)
@@ -374,12 +418,10 @@ export class NowPlaying extends Emitter {
       const after = { title: titleInput.value.trim(), artist: artistInput.value.trim() }
       text.replaceChildren(title, artist)
       peek.dataset.editing = 'false'
-      // 曲名は空にしない（空のまま保存すると、名前の無い曲になってしまうため）
-      const patch = {}
-      if (after.title && after.title !== before.title) patch.title = after.title
-      if (after.artist !== before.artist) patch.artist = after.artist
-      if (save && Object.keys(patch).length > 0) {
-        this.emit('edit-names', { trackId: track.id, ...patch })
+      // 名前は空にしない（空にするとアルバムが外れたり、名前の無い曲になったりするため。main.js でも弾く）
+      const changed = (after.title && after.title !== before.title) || after.artist !== before.artist
+      if (save && changed) {
+        this.emit('edit-names', { trackId: track.id, name: after.title, artist: after.artist })
       }
     }
 

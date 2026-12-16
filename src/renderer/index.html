@@ -159,7 +159,7 @@
             <img class="cover__image" data-el="cover-image" alt="" />
             <p class="cover__hint">Click or drop an image to set this track’s artwork</p>
             <!--
-              曲名とアーティストの札。ポインタを乗せたときだけ、ジャケットの下端に影と一緒に出る（デスクトップだけ）。
+              アルバム名とアルバムのアーティストの札（アルバムに入っていない曲は曲名とアーティスト）。ポインタを乗せたときだけ、ジャケットの下端に影と一緒に出る（デスクトップだけ）。
               鉛筆を押すと、その場で書き換えられる
             -->
             <div class="cover__peek" data-el="cover-peek" data-editing="false" hidden>
@@ -171,8 +171,8 @@
                 class="cover__peek-edit"
                 type="button"
                 data-el="cover-peek-edit"
-                data-tip="Edit title and artist"
-                aria-label="Edit title and artist"
+                data-tip="Edit name and artist"
+                aria-label="Edit name and artist"
               >
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />

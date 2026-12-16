@@ -121,7 +121,6 @@ const JA = {
   'Show more': 'もっと見る',
   'Minimize library': 'ライブラリを畳む',
   'Restore library': 'ライブラリを戻す',
-  'Edit title and artist': '曲名とアーティストを編集',
   'Edit name and artist': '名前とアーティストを編集',
   'Album artist': 'アルバムのアーティスト',
   'Show less': '閉じる',

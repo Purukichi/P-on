@@ -334,9 +334,40 @@ pick(root, 'open-mini').addEventListener('click', () => {
 
 nowPlaying.on('toggle', () => engine.toggle())
 
-// 大きいジャケットの札で、鳴っている曲の曲名・アーティストを書き換えた
-nowPlaying.on('edit-names', async ({ trackId, ...patch }) => {
-  await library.updateTrack(trackId, patch)
+/*
+ * 大きいジャケットの札には、鳴っている曲のアルバム名とアルバムのアーティストを出す
+ * （アルバムに入っていない曲は、曲名とアーティスト）。
+ * 棚の一覧（collections）は描き直しの順番によっては古いことがあるので、ライブラリから直接引く。
+ */
+nowPlaying.peekInfo = (track) => {
+  if (!track.album) {
+    return {
+      name: track.displayTitle,
+      artist: track.displayArtist,
+      edit: { name: track.title ?? '', artist: track.artist ?? '' },
+      album: false
+    }
+  }
+  const own = library.albumArtist(track.album)
+  const members = library.tracks.filter((other) => other.album === track.album)
+  const joined = [...new Set(members.flatMap((other) => other.artists))].join(', ')
+  return {
+    name: track.album,
+    artist: own ?? (joined || 'Unknown artist'),
+    edit: { name: track.album, artist: own ?? joined },
+    album: true
+  }
+}
+
+// 札で書き換えた。ライブラリの札からの書き換えと同じ決まりで保存する
+nowPlaying.on('edit-names', async ({ trackId, name, artist }) => {
+  const track = library.getTrack(trackId)
+  if (!track) return
+  await editCollectionNames({
+    collectionId: track.album ? `album:${track.album}` : `single:${track.id}`,
+    name,
+    sub: artist
+  })
 })
 nowPlaying.on('stop', () => engine.stop())
 nowPlaying.on('next', () => playTrack(queue.next()))
@@ -680,7 +711,9 @@ shelf.on('album-artist', async (collectionId) => {
  * アルバムは名前とアルバムのアーティスト、シングルは曲名とアーティスト、プレイリストは名前だけ。
  * 名前を空にしたときは名前を変えない（アルバムが外れてシングルに散ってしまうため）。
  */
-shelf.on('edit-names', async ({ collectionId, name, sub }) => {
+shelf.on('edit-names', (change) => editCollectionNames(change))
+
+async function editCollectionNames({ collectionId, name, sub }) {
   const collection = lookup(collectionId)
   if (!collection) return
 
@@ -708,7 +741,7 @@ shelf.on('edit-names', async ({ collectionId, name, sub }) => {
   }
   const shown = collection.ownArtist ?? collection.trackArtists.join(', ')
   if (sub !== null && sub !== shown) await library.setAlbumArtist(albumName, sub)
-})
+}
 
 // 収録曲そのもののアーティストを一括で書き換える（アルバムアーティストとは別）
 shelf.on('track-artists', async (collectionId) => {
